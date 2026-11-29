@@ -45,9 +45,8 @@ are already on.
 - Answers can be read aloud.
 
 **Skills that cost nothing**
-- Type `/` and pick a skill: a procedure written once, for the client's routines.
+- A good answer becomes a skill: Python code that runs in Odoo, launched with `/`. The AI does not think again.
 - Tables and charts from a skill come from code, not from the AI. Same data, same answer.
-- A good answer can be saved as a new skill from the chat itself.
 - That knowledge is a service you sell and maintain at each client.
 
 **Safe for your client**
@@ -77,13 +76,24 @@ It needs the Invoicing app and the rights to create vendor bills, because the pl
 
 ### Skills
 
-A skill is a procedure written once, in code. Type `/` in the chat and pick one, or ask in your own words: each skill also answers to its own phrases.
+In other AI tools a skill is a saved prompt: quicker to launch, but the AI thinks again every time, and that costs tokens, time and money.
+
+Here a skill is an answer that already worked, frozen as Python code that runs inside your Odoo. The AI does not think again. It only steps in when you give the arguments in your own words, and that is a very short call.
+
+This is how one is born:
+
+1. You ask in the chat: *customers who bought in March and still owe more than 1,000*. The AI writes the query and shows the table.
+2. The table is right, so you type `/create-skill HN54 customers-owing`. `HN54` is the code of that answer. An assistant opens with the code that worked; the month and the amount become parameters, and you save.
+3. From then on: `/customers-owing month=5 amount=5000`, or *the ones from this quarter who owe more than 2,000*. The same query with other values, and the AI does not think again.
+
+**Every answer has a code.** The AI log gives each turn a short code, shown on the answer, which you can copy. It is the reference for debugging, for turning that answer into a skill, and for telling the AI quickly what to refine (*in HN54 leave out the archived ones*).
+
+Any question that gets a good answer can become a skill. It takes the **AI Writer** group. The skills that come with the module, below, are examples of how they are launched and how they look. Type `/` in the chat and pick one, or ask in your own words: each skill also answers to its own phrases.
 
 - **Almost free.** The figures come from code, not from the AI. A skill with no arguments, or with named ones (`months=6`), calls no AI. Arguments in your own words (`the last two years`) take one very short call, and the same words are remembered the next time. Only two cases spend real tokens: the report of `/financial-health`, and a photo or a scan in `/bill-draft`.
 - **It asks for what is missing.** The skill asks in the chat; `/top-sales` asks one question at a time. If your next message is about something else, the skill lets go and the chat carries on.
 - **It only reads.** Skill code runs in a read-only box, with the rights of the person who asks, in the active company. A skill that proposes a record opens its form; only Save writes.
 - **Each one its own screen.** A chart, cards you can move around the chat, or a full page.
-- **Yours too.** A good answer can be saved as a new skill from the chat. The ones in the module are examples to build your own from; each client's own are written by their consultant.
 
 #### /bill-draft — the vendor bill form, for a vendor you already have
 
@@ -285,9 +295,8 @@ ya estás.
 - Las respuestas se pueden leer en voz alta.
 
 **Skills que no cuestan nada**
-- Escribes `/` y eliges un skill: un procedimiento escrito una vez, para las rutinas del cliente.
+- Una buena respuesta se convierte en skill: código Python que corre en Odoo y se lanza con `/`. La IA no vuelve a pensar.
 - Las tablas y gráficos de un skill salen del código, no de la IA. Mismos datos, misma respuesta.
-- Una buena respuesta se puede guardar como skill nuevo desde el propio chat.
 - Ese conocimiento es un servicio que vendes y mantienes en cada cliente.
 
 **Seguro para tu cliente**
@@ -317,13 +326,24 @@ Hace falta la app de Facturación y permiso para crear facturas de proveedor, po
 
 ### Skills
 
-Un skill es un procedimiento escrito una vez, en código. Escribe `/` en el chat y elige uno, o pregunta con tus palabras: cada skill responde también a sus propias frases.
+En otras herramientas de IA, un skill es un prompt guardado: se lanza más rápido, pero la IA vuelve a pensar cada vez, y eso cuesta tokens, tiempo y dinero.
+
+Aquí, un skill es una respuesta que ya funcionó, congelada como código Python que corre dentro de tu Odoo. La IA no vuelve a pensar. Solo interviene si das los argumentos con tus palabras, y eso es una llamada muy corta.
+
+Así nace uno:
+
+1. Preguntas en el chat: *clientes que compraron en marzo y aún deben más de 1.000*. La IA escribe la consulta y te da la tabla.
+2. La tabla es buena, así que escribes `/create-skill HN54 clientes-deudores`. `HN54` es el código de esa respuesta. Se abre un asistente con el código que funcionó; el mes y el importe pasan a ser parámetros, y guardas.
+3. A partir de ahí: `/clientes-deudores month=5 amount=5000`, o *los de este trimestre que deben más de 2.000*. La misma consulta con otros valores, sin que la IA vuelva a pensar.
+
+**Cada respuesta tiene un código.** El registro de la IA da a cada turno un código corto, que se ve en la respuesta y se puede copiar. Sirve de referencia para depurar, para convertir esa respuesta en un skill y para decirle a la IA, rápido, qué refinar (*en HN54 quita los archivados*).
+
+Cualquier pregunta con una buena respuesta puede ser un skill. Hace falta el grupo **AI Writer**. Los skills que trae el módulo, aquí debajo, son ejemplos de cómo se lanzan y cómo se ven. Escribe `/` en el chat y elige uno, o pregunta con tus palabras: cada skill responde también a sus propias frases.
 
 - **Casi gratis.** Las cifras salen del código, no de la IA. Un skill sin argumentos, o con argumentos con nombre (`months=6`), no llama a la IA. Los argumentos dichos a tu manera (`los dos últimos años`) cuestan una llamada muy corta, y las mismas palabras se recuerdan la próxima vez. Solo dos casos gastan de verdad: el informe de `/financial-health` y una foto o un escaneado en `/bill-draft`.
 - **Pregunta lo que le falta.** El skill lo pide en el chat; `/top-sales` pregunta de una en una. Si tu siguiente mensaje va de otra cosa, el skill se suelta y el chat sigue.
 - **Solo lee.** El código del skill corre en una caja de solo lectura, con los permisos de quien pregunta y en la empresa activa. Un skill que propone un registro abre su formulario; solo Guardar escribe.
 - **Cada uno con su pantalla.** Un gráfico, tarjetas que se mueven por el chat o una página entera.
-- **También los tuyos.** Una buena respuesta se guarda como skill nuevo desde el propio chat. Los que trae el módulo son ejemplos para construir los tuyos; los de cada cliente los escribe su consultor.
 
 #### /bill-draft — el formulario de factura, para un proveedor que ya tienes
 
