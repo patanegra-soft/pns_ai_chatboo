@@ -90,14 +90,14 @@ This is how one is born:
 
 Any question that gets a good answer can become a skill. It takes the **AI Writer** group. The skills that come with the module, below, are examples of how they are launched and how they look. Type `/` in the chat and pick one, or ask in your own words: each skill also answers to its own phrases.
 
-- **Almost free.** The figures come from code, not from the AI. A skill with no arguments, or with named ones (`months=6`), calls no AI. Arguments in your own words (`the last two years`) take one very short call, and the same words are remembered the next time. Only two cases spend real tokens: the report of `/financial-health`, and a photo or a scan in `/bill-draft`.
+- **Almost free.** The figures come from code, not from the AI. A skill with no arguments, or with named ones (`months=6`), calls no AI. Arguments in your own words (`the last two years`) take one very short call, and the same words are remembered the next time. A skill spends real tokens only where its author asks the AI for something code cannot do, such as writing an analysis or reading a photo.
 - **It asks for what is missing.** The skill asks in the chat; `/top-sales` asks one question at a time. If your next message is about something else, the skill lets go and the chat carries on.
-- **It only reads.** Skill code runs in a read-only box, with the rights of the person who asks, in the active company. A skill that proposes a record opens its form; only Save writes.
+- **The same sandbox as the chat.** Skill code runs in the read-only sandbox that a chat or MCP question uses, with the rights of the person who asks, in the active company. To change anything it proposes a write request, and a person confirms it.
 - **Each one its own screen.** A chart, cards you can move around the chat, or a full page.
 
 #### /bill-draft — the vendor bill form, for a vendor you already have
 
-The quick, free version of the above, for vendors that are already in Contacts. Attach the bill and type `/bill-draft`: Chatboo finds the vendor by the tax id printed on the document, the bill date and the largest amount, warns of a bill of that vendor with the same total and date, and opens the vendor bill form with the vendor and the date filled in. Lines, taxes and the reference are yours; nothing is saved until you press Save. A vendor that is not in Contacts yet, or the lines filled in: drop the bill and ask (see *Vendor bills from a document*). A PDF with text costs nothing; a photo or a scan uses the Vision provider once.
+The quick, free version of the above, for vendors that are already in Contacts. Attach the bill and type `/bill-draft`: Chatboo finds the vendor by the tax id printed on the document, the bill date and the largest amount, warns of a bill of that vendor with the same total and date, and shows a card in the chat that opens the vendor bill form with the vendor and the date filled in. Lines, taxes and the reference are yours; nothing is saved until you press Save. A vendor that is not in Contacts yet, or the lines filled in: drop the bill and ask (see *Vendor bills from a document*). A PDF with text costs nothing; a photo or a scan uses the Vision provider once.
 
 #### /billing — billing by month
 
@@ -340,14 +340,14 @@ Así nace uno:
 
 Cualquier pregunta con una buena respuesta puede ser un skill. Hace falta el grupo **AI Writer**. Los skills que trae el módulo, aquí debajo, son ejemplos de cómo se lanzan y cómo se ven. Escribe `/` en el chat y elige uno, o pregunta con tus palabras: cada skill responde también a sus propias frases.
 
-- **Casi gratis.** Las cifras salen del código, no de la IA. Un skill sin argumentos, o con argumentos con nombre (`months=6`), no llama a la IA. Los argumentos dichos a tu manera (`los dos últimos años`) cuestan una llamada muy corta, y las mismas palabras se recuerdan la próxima vez. Solo dos casos gastan de verdad: el informe de `/financial-health` y una foto o un escaneado en `/bill-draft`.
+- **Casi gratis.** Las cifras salen del código, no de la IA. Un skill sin argumentos, o con argumentos con nombre (`months=6`), no llama a la IA. Los argumentos dichos a tu manera (`los dos últimos años`) cuestan una llamada muy corta, y las mismas palabras se recuerdan la próxima vez. Un skill solo gasta de verdad donde su autor le pide a la IA algo que el código no sabe hacer, como redactar un análisis o leer una foto.
 - **Pregunta lo que le falta.** El skill lo pide en el chat; `/top-sales` pregunta de una en una. Si tu siguiente mensaje va de otra cosa, el skill se suelta y el chat sigue.
-- **Solo lee.** El código del skill corre en una caja de solo lectura, con los permisos de quien pregunta y en la empresa activa. Un skill que propone un registro abre su formulario; solo Guardar escribe.
+- **La misma caja de arena que el chat.** El código del skill corre en la caja de solo lectura que usa una pregunta del chat o del MCP, con los permisos de quien pregunta y en la empresa activa. Para cambiar algo genera una petición de escritura, y una persona la confirma.
 - **Cada uno con su pantalla.** Un gráfico, tarjetas que se mueven por el chat o una página entera.
 
 #### /bill-draft — el formulario de factura, para un proveedor que ya tienes
 
-La versión rápida y gratis de lo anterior, para proveedores que ya están en Contactos. Adjunta la factura y escribe `/bill-draft`: Chatboo busca el proveedor por el NIF impreso en el documento, la fecha y el importe mayor, avisa si ese proveedor ya tiene una factura con el mismo total y la misma fecha, y abre el formulario de factura de proveedor con el proveedor y la fecha puestos. Las líneas, los impuestos y la referencia los pones tú; no se guarda nada hasta que pulsas Guardar. Un proveedor que aún no está en Contactos, o las líneas rellenas: suelta la factura y pídelo (ver *Facturas de proveedor desde un documento*). Un PDF con texto no cuesta nada; una foto o un escaneado usan una vez el proveedor de Visión.
+La versión rápida y gratis de lo anterior, para proveedores que ya están en Contactos. Adjunta la factura y escribe `/bill-draft`: Chatboo busca el proveedor por el NIF impreso en el documento, la fecha y el importe mayor, avisa si ese proveedor ya tiene una factura con el mismo total y la misma fecha, y muestra en el chat una tarjeta que abre el formulario de factura de proveedor con el proveedor y la fecha puestos. Las líneas, los impuestos y la referencia los pones tú; no se guarda nada hasta que pulsas Guardar. Un proveedor que aún no está en Contactos, o las líneas rellenas: suelta la factura y pídelo (ver *Facturas de proveedor desde un documento*). Un PDF con texto no cuesta nada; una foto o un escaneado usan una vez el proveedor de Visión.
 
 #### /billing — facturación por mes
 
