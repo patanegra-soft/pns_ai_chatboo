@@ -27,7 +27,7 @@ def _method(src, name):
 def test_the_turn_cursor_is_released_before_every_finalize():
     process = _method(_JOB, '_process')
     calls = process.count('self._finalize(')
-    assert calls == 3
+    assert calls == 4
     assert process.count('self._release_turn_cursor()\n') == calls
     for before in process.split('self._finalize(')[:-1]:
         assert before.rstrip().endswith('self._release_turn_cursor()')

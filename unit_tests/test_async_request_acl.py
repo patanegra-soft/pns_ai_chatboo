@@ -41,6 +41,34 @@ def test_the_worker_writes_jobs_as_the_server():
     assert 'self.sudo().write({' in reclaim
 
 
+def test_an_ai_admin_reads_every_chat_row_and_writes_none():
+    for model in ('session', 'async_request', 'canvas_job'):
+        rule = _RULES.split('id="chatboo_%s_admin_read_rule"' % model, 1)[1].split(
+            '</record>', 1)[0]
+        assert "[(1, '=', 1)]" in rule
+        assert "ref('pns_ai_mcp.group_ai_admin')" in rule
+        assert '<field name="perm_read" eval="True"/>' in rule
+        for perm in ('write', 'create', 'unlink'):
+            assert '<field name="perm_%s" eval="False"/>' % perm in rule
+
+
+def test_the_chat_lists_only_its_own_rows_whoever_may_read_more():
+    """The admin's read rule must not put other people's chats in their sidebar."""
+    history = _SESSION.split('    def get_user_sessions(self):', 1)[1].split('\n    def ', 1)[0]
+    assert "('user_id', '=', self.env.user.id)" in history
+    for stack in ('owl1', 'owl2', 'owl3'):
+        ctrl = (_ROOT / 'stacks' / stack / 'pns_ai_chatboo' / 'controllers'
+                / 'chatboo.py').read_text(encoding='utf-8')
+        for query in ("request.env['chatboo.session'].search([",
+                      "request.env['chatboo.canvas.job'].search([",
+                      "request.env['chatboo.async.request'].search(["):
+            for body in ctrl.split(query)[1:]:
+                assert "('user_id', '=', request.env.uid)" in body[:200]
+        for name in ('            domain = [', '            run_domain = ['):
+            body = ctrl.split(name, 1)[1][:120]
+            assert "('user_id', '=', request.env.uid)" in body
+
+
 def test_recover_chips_checks_the_owner():
     body = _SESSION.split('def recover_orphan_download_chips', 1)[1].split(
         'def append_local_ack', 1)[0]

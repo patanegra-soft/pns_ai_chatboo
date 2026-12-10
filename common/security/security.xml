@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Each internal user only sees their own chat rows.
+    Each internal user only sees their own chat rows. An AI admin also reads
+    everyone's, to debug a turn next to its AI Log; writing stays the owner's.
     The worker that claims stuck jobs uses sudo() and does not pass these rules.
 -->
 <odoo>
@@ -34,6 +35,39 @@
             <field name="model_id" ref="model_chatboo_canvas_job"/>
             <field name="domain_force">[('user_id', '=', user.id)]</field>
             <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <record id="chatboo_session_admin_read_rule" model="ir.rule">
+            <field name="name">Chatboo session: AI admin reads all</field>
+            <field name="model_id" ref="model_chatboo_session"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('pns_ai_mcp.group_ai_admin'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <record id="chatboo_async_request_admin_read_rule" model="ir.rule">
+            <field name="name">Chatboo async request: AI admin reads all</field>
+            <field name="model_id" ref="model_chatboo_async_request"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('pns_ai_mcp.group_ai_admin'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <record id="chatboo_canvas_job_admin_read_rule" model="ir.rule">
+            <field name="name">Chatboo Canvas job: AI admin reads all</field>
+            <field name="model_id" ref="model_chatboo_canvas_job"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('pns_ai_mcp.group_ai_admin'))]"/>
             <field name="perm_read" eval="True"/>
             <field name="perm_write" eval="False"/>
             <field name="perm_create" eval="False"/>

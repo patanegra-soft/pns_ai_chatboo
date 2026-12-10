@@ -1374,6 +1374,83 @@
     flex-shrink: 0;
 }
 
+/* Expert chips: right of the provider. While one is on, only its contexts load. */
+.o_chatboo_experts {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+}
+.o_chatboo_expert_chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding-block: 1px;
+    padding-inline: 8px 4px;
+    border-radius: 10px;
+    font-size: 0.85em;
+    font-weight: 600;
+    color: #fff;
+    background: #6f42c1;
+    white-space: nowrap;
+}
+.o_chatboo_expert_remove {
+    padding: 2px 4px;
+    border-radius: 8px;
+    cursor: pointer;
+    opacity: 0.8;
+}
+.o_chatboo_expert_remove:hover {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.2);
+}
+.o_chatboo_expert_add {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 1px 6px;
+    border: 1px dashed #6f42c1;
+    border-radius: 10px;
+    font-size: 0.8em;
+    color: #6f42c1;
+    cursor: pointer;
+}
+.o_chatboo_expert_add:hover {
+    background: rgba(111, 66, 193, 0.08);
+}
+.o_chatboo_expert_backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1039;
+    background: transparent;
+}
+.o_chatboo_expert_menu {
+    position: absolute;
+    top: 100%;
+    inset-inline-start: 0;
+    z-index: 1040;
+    margin: 4px 0 0;
+    padding: 4px;
+    list-style: none;
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    border-radius: 8px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+    white-space: nowrap;
+    font-weight: normal;
+    color: #333;
+}
+.o_chatboo_expert_item {
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.o_chatboo_expert_item:hover {
+    background: rgba(0, 0, 0, 0.06);
+}
+
 .o_chatboo_floating_window {
     position: fixed;
     bottom: 0;

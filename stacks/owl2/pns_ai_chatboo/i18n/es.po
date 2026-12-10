@@ -14,6 +14,22 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. module: pns_ai_chatboo
+#. odoo-python
+#: code:addons/pns_ai_chatboo/models/chatboo_async_request.py:0
+#, python-format
+msgid "Expert off: %s."
+msgstr "Experto desactivado: %s."
+
+#. module: pns_ai_chatboo
+#. odoo-python
+#: code:addons/pns_ai_chatboo/models/chatboo_async_request.py:0
+#, python-format
+msgid "Expert on: %s. Ask away; it stays on until you remove the chip."
+msgstr ""
+"Experto activado: %s. Pregunta lo que quieras; sigue activo hasta que "
+"quites el chip."
+
+#. module: pns_ai_chatboo
 msgid "Chatboo Assistant"
 msgstr "Asistente Chatboo"
 
@@ -1072,6 +1088,20 @@ msgstr "Skill activo"
 #: model:ir.model.fields,field_description:pns_ai_chatboo.field_chatboo_session__active_skill_params
 msgid "Active skill params"
 msgstr "Parámetros del skill activo"
+
+#. module: pns_ai_chatboo
+#: model:ir.model.fields,field_description:pns_ai_chatboo.field_chatboo_session__last_domain_date
+msgid "Last domain packs time"
+msgstr "Hora de los packs de dominio del último turno"
+
+#. module: pns_ai_chatboo
+#: model:ir.model.fields,help:pns_ai_chatboo.field_chatboo_session__last_domain_date
+msgid ""
+"When last_domain_codes was saved. Past the dataset cache TTL the packs are "
+"not carried into the next turn."
+msgstr ""
+"Cuándo se guardó last_domain_codes. Pasado el TTL de la caché del dataset, "
+"los packs no pasan al turno siguiente."
 
 #. module: pns_ai_chatboo
 #: model:ir.model.fields,field_description:pns_ai_chatboo.field_chatboo_session__last_domain_codes
@@ -3094,3 +3124,31 @@ msgstr ""
 "Tamaño máximo de cada imagen o archivo enviado al chat. Los más grandes se "
 "rechazan antes de empezar el turno. 0 = sin límite por archivo; un mensaje "
 "lleva como mucho 50 MB en total."
+
+#. module: pns_ai_chatboo
+#: model:ir.model.fields,field_description:pns_ai_chatboo.field_chatboo_session__expert_codes
+msgid "Experts"
+msgstr "Expertos"
+
+#. module: pns_ai_chatboo
+#: model:ir.model.fields,help:pns_ai_chatboo.field_chatboo_session__expert_codes
+msgid "Experts picked with the chips, comma-separated. Their contexts load on every turn and discovery picks no others, until the chip is removed."
+msgstr "Expertos elegidos con los chips, separados por comas. Sus contextos se cargan en cada turno y el descubrimiento no elige otros, hasta que se quita el chip."
+
+#. module: pns_ai_chatboo
+#. odoo-javascript
+#: code:addons/pns_ai_chatboo/static/src/js/chatboo_app.js:0
+msgid "Add an expert: only its contexts are loaded"
+msgstr "Añadir un experto: solo se cargan sus contextos"
+
+#. module: pns_ai_chatboo
+#. odoo-javascript
+#: code:addons/pns_ai_chatboo/static/src/js/chatboo_app.js:0
+msgid "Remove this expert"
+msgstr "Quitar este experto"
+
+#. module: pns_ai_chatboo
+#. odoo-javascript
+#: code:addons/pns_ai_chatboo/static/src/js/chatboo_app.js:0
+msgid "Could not change the experts."
+msgstr "No se pudieron cambiar los expertos."

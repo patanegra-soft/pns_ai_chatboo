@@ -54,6 +54,33 @@
                         </t>
                         <t t-else=""><t t-esc="tipConnecting"/></t>
                     </div>
+                    <div t-if="state.experts.length" class="o_chatboo_experts">
+                        <t t-foreach="state.pickedExperts" t-as="exp" t-key="exp.code">
+                            <span class="o_chatboo_expert_chip">
+                                <i class="fa fa-graduation-cap"/>
+                                <t t-esc="exp.label"/>
+                                <i class="fa fa-times o_chatboo_expert_remove" role="button"
+                                   t-att-title="tipRemoveExpert"
+                                   t-on-click="() => this._removeExpert(exp.code)"/>
+                            </span>
+                        </t>
+                        <span t-if="expertsToAdd.length" class="o_chatboo_expert_add"
+                              t-att-title="tipAddExpert"
+                              t-on-click="() => this._toggleExpertMenu()">
+                            <i class="fa fa-graduation-cap"/><i class="fa fa-plus"/>
+                            <t t-if="state.expertMenuOpen">
+                                <div class="o_chatboo_provider_backdrop" t-on-click.stop="() => this._closeExpertMenu()"/>
+                                <ul class="o_chatboo_provider_menu" t-on-click.stop="() => {}">
+                                    <t t-foreach="expertsToAdd" t-as="exp" t-key="exp.code">
+                                        <li class="o_chatboo_provider_item"
+                                            t-on-click.stop="() => this._addExpert(exp.code)">
+                                            <t t-esc="exp.label"/>
+                                        </li>
+                                    </t>
+                                </ul>
+                            </t>
+                        </span>
+                    </div>
                 </div>
                 <div class="d-flex gap-2">
                     <button class="btn btn-sm btn-secondary" t-on-click="() => this._createNewSession(true)" t-att-title="tipNewChat">

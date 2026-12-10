@@ -289,7 +289,7 @@
             <li>The elephant in the top bar opens the chat over the current screen. Nobody leaves the record they were on.</li>
             <li>It knows which record or list is on screen.</li>
             <li>When several records could match, it lists them. Click a row and the next question is about that one.</li>
-            <li>Conversations are saved and can be reopened. Each user sees only their own.</li>
+            <li>Conversations are saved and can be reopened. Each user sees only their own in the chat. An AI administrator can read them all, to look into a turn next to its AI Log; only the owner writes in them.</li>
           </ul>
         </div>
         <div class="pb-feat">
@@ -356,7 +356,12 @@
           <p><i>AI Engine → Connections → Providers</i>: protocol, endpoint, API key and model, with the <b>Conversation</b> role. Chatboo runs the model from Odoo, so it needs at least one.</p>
         </li>
       </ol>
-      <p class="pb-tip"><b>Done.</b> Click the elephant in the top bar.</p>
+      <p class="pb-tip"><b>Done.</b> Reload the page and click the elephant in the top bar. It shows for users with <b>AI Conversational</b> and an API key, and is decided when the page loads.</p>
+      <ul>
+        <li><b>Its own agent.</b> <i>AI Engine → Agents → Chatboo</i>. With no providers on its chain it uses every active one; add them there to set the order and the fallback.</li>
+        <li><b>Nothing is written on its own.</b> A change comes as a plan in the chat; you approve it there, and only then it runs.</li>
+        <li><b>Detail.</b> Providers, keys and external clients: the <a href="https://github.com/patanegra-soft/pns_ai_mcp">AI Engine</a> page.</li>
+      </ul>
     </section>
 
     <section class="pb-sec">
@@ -438,7 +443,7 @@
             <li>El elefante de la barra superior abre el chat encima de la pantalla actual. Nadie sale del registro en el que estaba.</li>
             <li>Sabe qué registro o qué lista hay en pantalla.</li>
             <li>Si varios registros encajan, los enseña. Pinchas una fila y la siguiente pregunta va sobre esa.</li>
-            <li>Las conversaciones se guardan y se pueden reabrir. Cada usuario ve solo las suyas.</li>
+            <li>Las conversaciones se guardan y se pueden reabrir. En el chat cada usuario ve solo las suyas. Un administrador de IA puede leerlas todas, para mirar un turno junto a su entrada del AI Log; solo escribe en ellas su dueño.</li>
           </ul>
         </div>
         <div class="pb-feat">
@@ -505,7 +510,12 @@
           <p><i>Motor de IA → Conexiones → Proveedores</i>: protocolo, dirección, clave API y modelo, con el rol <b>Conversación</b>. Chatboo ejecuta el modelo desde Odoo, así que necesita al menos uno.</p>
         </li>
       </ol>
-      <p class="pb-tip"><b>Listo.</b> Pulsa el elefante de la barra superior.</p>
+      <p class="pb-tip"><b>Listo.</b> Recarga la página y pulsa el elefante de la barra superior. Sale a quien tiene <b>IA Conversacional</b> y clave API, y se decide al cargar la página.</p>
+      <ul>
+        <li><b>Su propio agente.</b> <i>Motor de IA → Agentes → Chatboo</i>. Sin proveedores en su cadena usa todos los activos; añádelos ahí para fijar el orden y el relevo.</li>
+        <li><b>No escribe nada por su cuenta.</b> Un cambio llega como un plan en el chat; lo apruebas ahí y solo entonces se ejecuta.</li>
+        <li><b>Detalle.</b> Proveedores, claves y clientes externos: la página del <a href="https://github.com/patanegra-soft/pns_ai_mcp">Motor de IA</a>.</li>
+      </ul>
     </section>
 
     <section class="pb-sec">

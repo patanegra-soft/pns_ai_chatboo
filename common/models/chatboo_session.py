@@ -30,6 +30,12 @@ RETENTION_PARAM = ICP_HISTORY_RETENTION_DAYS
 QUERY_DATA_TTL_HOURS_PARAM = 'pns_ai_chatboo.query_data_ttl_hours'
 DEFAULT_QUERY_DATA_TTL_HOURS = 12
 
+# «Does this sentence switch an expert on or off?»
+_EXPERT_ON = 'on'
+_EXPERT_ASK = 'ask'
+_EXPERT_OFF = 'off'
+_EXPERTS_ALL = '*'
+
 _ATTACHMENT_ID_IN_URL = re.compile(
     r'/(?:web/content|web/image|pns_ai_mcp/session_file)/(\d+)')
 
@@ -172,6 +178,11 @@ class ChatbooSession(models.Model):
              "Slashes never clear the list. Cleared on a new session. "
              "Not shown to the user.",
     )
+    last_domain_date = fields.Datetime(
+        string='Last domain packs time',
+        help="When last_domain_codes was saved. Past the dataset cache TTL "
+             "the packs are not carried into the next turn.",
+    )
     pending_param_skill_id = fields.Many2one(
         'ai.skill',
         string='Pending parameter skill',
@@ -206,6 +217,12 @@ class ChatbooSession(models.Model):
              "first). From Chatboo Settings at session start; updated by "
              "/show-table, /show-chart or phrasing. Suspended under compose-model. "
              "Not shown to the user; not an LLM selector.",
+    )
+    expert_codes = fields.Char(
+        string='Experts',
+        help="Experts picked with the chips, comma-separated. Their contexts "
+             "load on every turn and discovery picks no others, until the "
+             "chip is removed.",
     )
 
     # The Canvas button kept its build here before it was a chatboo.canvas.job.
@@ -863,8 +880,21 @@ class ChatbooSession(models.Model):
             return DEFAULT_QUERY_DATA_TTL_HOURS
 
     def get_last_domain_payload(self):
-        """Ages ``{code: n}`` when stored; otherwise the code list."""
+        """Ages ``{code: n}`` when stored; otherwise the code list.
+
+        Packs left longer ago than the dataset cache TTL (or with no time)
+        are not carried: a session picked up the next day starts on what
+        its sentence asks.
+        """
         self.ensure_one()
+        if not self.last_domain_codes:
+            return []
+        ttl = self._query_data_ttl_hours()
+        if ttl > 0 and (
+            not self.last_domain_date
+            or fields.Datetime.now() - self.last_domain_date > timedelta(hours=ttl)
+        ):
+            return []
         try:
             from odoo.addons.pns_ai_mcp.utils.domain_index import (
                 parse_domain_ages,
@@ -985,6 +1015,156 @@ class ChatbooSession(models.Model):
         self.ensure_one()
         from .chatboo_canvas import has_open_page
         return ['page_tab'] if has_open_page(self) else []
+
+    def _expert_codes(self):
+        """Experts this session keeps on: the chips the owner left on and may still pick."""
+        self.ensure_one()
+        from odoo.addons.pns_ai_mcp.utils.expert_mode import parse_expert_codes
+        picked = parse_expert_codes(self.expert_codes)
+        if not picked:
+            return []
+        known = {e['code'] for e in self.env['ai.context'].expert_catalog()}
+        return [c for c in picked if c in known]
+
+    def experts_payload(self):
+        """The session's chips as the owner sees them now: ``[{'code', 'label'}]``.
+
+        A chip whose contexts the owner can no longer see is left out.
+        """
+        self.ensure_one()
+        picked = self._expert_codes()
+        if not picked:
+            return []
+        known = {
+            e['code']: e for e in self.env['ai.context'].expert_catalog()
+        }
+        return [known[c] for c in picked if c in known]
+
+    def set_experts(self, codes):
+        """Keep the chips the person picked. Unknown ones are dropped."""
+        self.ensure_one()
+        from odoo.addons.pns_ai_mcp.utils.expert_mode import parse_expert_codes
+        known = {e['code'] for e in self.env['ai.context'].expert_catalog()}
+        keep = [c for c in parse_expert_codes(codes) if c in known]
+        value = ','.join(keep) or False
+        if (self.expert_codes or False) != value:
+            self.write({'expert_codes': value})
+        return self.experts_payload()
+
+    def _experts_asked(self, message, agent_code):
+        """Experts this sentence switches on or off, or None.
+
+        To switch one on, its name must be written in the sentence and its
+        chip be off: one question per expert named. To switch off, the name
+        may be left out ("drop the expert"): one question for every chip on,
+        answered with one chip or all of them. Naming it is not asking for
+        it: the decision chain of ``agent_code`` answers that only, that and
+        a question, or none; under the provider's floor it is none.
+        Returns ``{'experts', 'added', 'removed', 'only'}`` with the chips now on.
+        """
+        self.ensure_one()
+        text = ' '.join((message or '').split())
+        if not text or text.startswith('/'):
+            return None
+        picked = self._expert_codes()
+        folded = text.casefold()
+        catalog = self.env['ai.context'].expert_catalog()
+        named = [
+            e for e in catalog
+            if e['code'] not in picked and re.search(
+                r'(?<!\w)%s(?!\w)' % re.escape(e['label'].casefold()), folded,
+            )
+        ]
+        held = [e for e in catalog if e['code'] in picked]
+        added = []
+        only = True
+        for expert in named:
+            choice = self._experts_switched_on(text, expert, agent_code)
+            if choice in (_EXPERT_ON, _EXPERT_ASK):
+                added.append(expert)
+                only = only and choice == _EXPERT_ON
+        removed, choice = self._experts_switched_off(text, held, agent_code)
+        if removed:
+            only = only and choice == _EXPERT_OFF
+        if not (added or removed):
+            return None
+        gone = {e['code'] for e in removed}
+        experts = self.set_experts(
+            [c for c in picked if c not in gone] + [e['code'] for e in added]
+        )
+        return {
+            'experts': experts,
+            'added': [e['label'] for e in added],
+            'removed': [e['label'] for e in removed],
+            'only': only,
+        }
+
+    def _experts_switched_on(self, text, expert, agent_code):
+        """``on`` (only that), ``ask`` (that and more) or ''."""
+        label = expert['label']
+        return self._expert_decision(
+            text,
+            {
+                _EXPERT_ON: 'The message only asks to switch on the %s expert.' % label,
+                _EXPERT_ASK: 'The message asks to switch on the %s expert and '
+                             'also asks a question or a task.' % label,
+                'none': 'The message does not ask to switch on the %s expert; '
+                        'it only names it or asks something else.' % label,
+            },
+            'The assistant has an expert mode called "%s". Does this message '
+            'ask the assistant to switch it on?' % label,
+            agent_code,
+        )
+
+    def _experts_switched_off(self, text, held, agent_code):
+        """``(experts, 'off' | 'ask')`` this sentence switches off, or ``([], '')``."""
+        if not held:
+            return [], ''
+        choices = {
+            'none': 'The message does not ask to switch off any expert mode; '
+                    'it may name one or ask something else.',
+        }
+        for e in held:
+            choices['%s:%s' % (_EXPERT_OFF, e['code'])] = (
+                'The message only asks to switch off the %s expert.' % e['label'])
+            choices['%s:%s' % (_EXPERT_ASK, e['code'])] = (
+                'The message asks to switch off the %s expert and also asks '
+                'a question or a task.' % e['label'])
+        if len(held) > 1:
+            choices['%s:%s' % (_EXPERT_OFF, _EXPERTS_ALL)] = (
+                'The message only asks to switch off every expert mode.')
+            choices['%s:%s' % (_EXPERT_ASK, _EXPERTS_ALL)] = (
+                'The message asks to switch off every expert mode and also '
+                'asks a question or a task.')
+        choice = self._expert_decision(
+            text, choices,
+            'The assistant has these expert modes switched on: %s. Does this '
+            'message ask the assistant to switch any of them off?' % ', '.join(
+                '"%s"' % e['label'] for e in held),
+            agent_code,
+        )
+        kind, _sep, code = choice.partition(':')
+        if kind not in (_EXPERT_OFF, _EXPERT_ASK):
+            return [], ''
+        gone = [e for e in held if code in (_EXPERTS_ALL, e['code'])]
+        return gone, kind if gone else ''
+
+    def _expert_decision(self, text, choices, question, agent_code):
+        """The decision chain's choice, or '' when it is not sure."""
+        provider, answer = self.env['ai.execution.engine']._choose(
+            text, choices, question, agent_code,
+        )
+        choice = str((answer or {}).get('choice') or '').strip()
+        try:
+            sure = float(answer.get('confidence')) >= float(
+                provider.decision_min_confidence)
+        except (AttributeError, TypeError, ValueError):
+            sure = False
+        _logger.info(
+            'Chatboo session %s: expert switch? %s (sure=%s)',
+            self.id, choice or '-', sure,
+        )
+        return choice if sure and choice in choices else ''
 
     def _page_url(self, rows=None, instruction='', new=False):
         """Url of a page built from ``rows``, or '' when there is none.
