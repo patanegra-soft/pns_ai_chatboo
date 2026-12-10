@@ -4,7 +4,7 @@
         <code>page_tab</code>
         <tipo>domain</tipo>
         <description>Answer as a page in its own browser tab (page_url), not as a chat table</description>
-        <version>1.2</version>
+        <version>1.3</version>
         <agent_codes>pns_ai_chatboo</agent_codes>
     </metadata>
 
@@ -55,6 +55,10 @@ writes only the changes, so it takes seconds instead of minutes::
   with `new=True`.
 - `page_edit` returns an empty string when no page is open. Then lay the
   page out with `page_url(rows, …, new=True)`.
+- An open page does not make every answer a page. A follow-up that does
+  not ask to change the page (a question, an explanation, a text to copy
+  such as a draft, an e-mail or a prompt) is answered in the chat and calls
+  neither `page_edit` nor `page_url`.
 
 ## Hard rules
 - Do **not** write the page yourself: no hand-written HTML, no style block,
