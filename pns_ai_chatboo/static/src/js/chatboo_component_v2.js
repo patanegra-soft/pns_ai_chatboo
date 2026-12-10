@@ -293,6 +293,9 @@ odoo.define('pns_ai_chatboo.Chatboo', function (require) {
                 providers: [],
                 selectedProviderId: null,
                 providerMenuOpen: false,
+                experts: [],             // [{code, label}] the person may pick
+                pickedExperts: [],       // chips on this session
+                expertMenuOpen: false,
                 effectiveFormattingMode: null,
                 screenFocusLabel: '',
                 screenFocusEnabled: true,
@@ -335,6 +338,8 @@ odoo.define('pns_ai_chatboo.Chatboo', function (require) {
             this.tipCollapsePrompt = _t('Collapse prompt');
             this.tipTestConnection = _t('Test connection');
             this.tipChangeProvider = _t('Change provider');
+            this.tipAddExpert = _t('Add an expert: only its contexts are loaded');
+            this.tipRemoveExpert = _t('Remove this expert');
             this.tipNewChat = _t('New chat');
             this.tipNew = _t('New');
             this.tipHistory = _t('History');
@@ -1117,6 +1122,7 @@ odoo.define('pns_ai_chatboo.Chatboo', function (require) {
                 });
                 if (result.status === 'ok' && result.session && result.session.id) {
                     this.state.currentSessionId = result.session.id;
+                    this.state.pickedExperts = [];
                     await this._loadSessions();
                     console.log('✅ New session created:', result.session.id, result.session.name);
 
@@ -1160,6 +1166,7 @@ odoo.define('pns_ai_chatboo.Chatboo', function (require) {
                 });
                 if (result.status === 'ok') {
                     const messages = result.session.messages || [];
+                    this.state.pickedExperts = result.session.experts || [];
                     // Convert old HTML context_info to structured data if needed, 
                     // and reconstruct context_info from usage for async/loaded messages
                     this._resetSessionOccupancy();
@@ -1712,6 +1719,7 @@ odoo.define('pns_ai_chatboo.Chatboo', function (require) {
             this._initTtsUi();
             // Load providers for the selector (non-blocking)
             this._loadProviders();
+            this._loadExperts();
         }
 
         /**
@@ -2017,6 +2025,68 @@ odoo.define('pns_ai_chatboo.Chatboo', function (require) {
             }
         }
 
+
+        get expertsToAdd() {
+            const picked = new Set(this.state.pickedExperts.map(e => e.code));
+            return this.state.experts.filter(e => !picked.has(e.code));
+        }
+
+        async _loadExperts() {
+            try {
+                const res = await this.props.rpc({ route: '/chatboo/experts', params: {} });
+                if (res && res.status === 'ok') {
+                    this.state.experts = res.experts || [];
+                }
+            } catch (e) {
+                console.warn('Chatboo: failed to load experts:', e);
+            }
+        }
+
+        _toggleExpertMenu() {
+            this.state.expertMenuOpen = !this.state.expertMenuOpen;
+        }
+
+        _closeExpertMenu() {
+            this.state.expertMenuOpen = false;
+        }
+
+        async _addExpert(code) {
+            this.state.expertMenuOpen = false;
+            const codes = this.state.pickedExperts.map(e => e.code);
+            if (!codes.includes(code)) {
+                codes.push(code);
+            }
+            await this._saveExperts(codes);
+        }
+
+        async _removeExpert(code) {
+            const codes = this.state.pickedExperts.map(e => e.code).filter(c => c !== code);
+            await this._saveExperts(codes);
+        }
+
+        async _saveExperts(codes) {
+            if (!this.state.currentSessionId) {
+                return;
+            }
+            try {
+                const res = await this.props.rpc({
+                    route: '/chatboo/sessions/experts',
+                    params: { session_id: this.state.currentSessionId, codes: codes },
+                });
+                if (res && res.status === 'ok') {
+                    this.state.pickedExperts = res.experts || [];
+                    return;
+                }
+            } catch (e) {
+                console.warn('Chatboo: failed to save experts:', e);
+            }
+            if (this.props.notification) {
+                this.props.notification({
+                    message: _t('Could not change the experts.'),
+                    type: 'danger',
+                });
+            }
+        }
 
         /**
          * Handle provider selector change. Persists to localStorage.
@@ -2702,6 +2772,9 @@ odoo.define('pns_ai_chatboo.Chatboo', function (require) {
                         this._lastStreamRequestId = evt.request_id || null;
                     } else if (evt.event === 'done') {
                         this._lastStreamMeta = evt;
+                        if (Array.isArray(evt.experts)) {
+                            this.state.pickedExperts = evt.experts;
+                        }
                         if (evt.compose === 'compose-model'
                                 || evt.compose === 'compose-agent') {
                             this.state.effectiveFormattingMode = evt.compose;
@@ -5858,6 +5931,26 @@ odoo.define('pns_ai_chatboo.Chatboo', function (require) {
                         <t t-if="!state.providerModel and !state.providerName">
                             <t t-esc="tipConnecting"/>
                         </t>
+                    </div>
+                    <div t-if="state.experts.length" class="o_chatboo_experts">
+                        <t t-foreach="state.pickedExperts" t-as="exp" t-key="exp.code">
+                            <span class="o_chatboo_expert_chip">
+                                <i class="fa fa-graduation-cap"/>
+                                <t t-esc="exp.label"/>
+                                <i class="fa fa-times o_chatboo_expert_remove" role="button" t-att-title="tipRemoveExpert" t-on-click="_removeExpert(exp.code)"/>
+                            </span>
+                        </t>
+                        <span t-if="expertsToAdd.length" class="o_chatboo_expert_add" t-att-title="tipAddExpert" t-on-click="_toggleExpertMenu()">
+                            <i class="fa fa-graduation-cap"/><i class="fa fa-plus"/>
+                            <t t-if="state.expertMenuOpen">
+                                <div class="o_chatboo_expert_backdrop" t-on-click.stop="_closeExpertMenu()"/>
+                                <ul class="o_chatboo_expert_menu" t-on-click.stop="_noop()">
+                                    <t t-foreach="expertsToAdd" t-as="exp" t-key="exp.code">
+                                        <li class="o_chatboo_expert_item" t-on-click.stop="_addExpert(exp.code)"><t t-esc="exp.label"/></li>
+                                    </t>
+                                </ul>
+                            </t>
+                        </span>
                     </div>
                 </div>
                 <div class="d-flex" style="gap: 6px;">

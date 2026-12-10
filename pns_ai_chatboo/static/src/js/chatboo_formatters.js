@@ -627,100 +627,6 @@ odoo.define('pns_ai_chatboo.formatters', function (require) {
         return formatted;
     }
 
-    /**
-     * Format CSV lines as an HTML table.
-     *
-     * @param {string[]} lines - Array of CSV lines
-     * @returns {string} HTML table string
-     */
-    function formatCSV(lines) {
-        var rows = lines.map(function (line) {
-            return line.split(',').map(function (cell) { return cell.trim(); });
-        });
-
-        if (rows.length === 0) return '';
-
-        var html = '<div class="table-responsive"><table class="table table-sm table-bordered table-striped o_ai_data_table">';
-
-        var firstRow = rows[0];
-        var numericCols = {};
-        if (rows.length > 1) {
-            for (var c = 0; c < firstRow.length; c++) {
-                var numHits = 0;
-                var seen = 0;
-                for (var r = 1; r < rows.length; r++) {
-                    var cell = rows[r][c];
-                    if (cell === undefined || cell === '') continue;
-                    seen++;
-                    if (/^[+-]?\d+(?:[.,]\d+)?$/.test(cell.replace(/\s/g, ''))) numHits++;
-                }
-                if (seen > 0 && numHits >= Math.max(1, Math.floor(seen * 0.8))) {
-                    numericCols[c] = true;
-                }
-            }
-        }
-        html += '<thead><tr>';
-        firstRow.forEach(function (cell, idx) {
-            var cls = numericCols[idx] ? ' class="o_ai_num text-end"' : '';
-            html += '<th' + cls + '>' + escapeHtml(cell) + '</th>';
-        });
-        html += '</tr></thead>';
-
-        if (rows.length > 1) {
-            html += '<tbody>';
-            rows.slice(1).forEach(function (row) {
-                html += '<tr>';
-                row.forEach(function (cell, idx) {
-                    var cls = numericCols[idx] ? ' class="o_ai_num text-end"' : '';
-                    html += '<td' + cls + '>' + escapeHtml(cell) + '</td>';
-                });
-                html += '</tr>';
-            });
-            html += '</tbody>';
-        }
-
-        html += '</table></div>';
-        return html;
-    }
-
-    /**
-     * True only for genuine CSV (aligned short columns), not Spanish/English
-     * prose that happens to contain commas on every paragraph line.
-     * Bug: "Who are you?" replies were rendered as wide tables because every
-     * line included a comma ("Chatboo, the assistant…", "customers, orders…").
-     */
-    function looksLikeCsv(lines) {
-        if (!lines || lines.length < 2) {
-            return false;
-        }
-        var joined = lines.join('\n');
-        // Prose / markdown markers → never CSV
-        if (joined.indexOf('**') !== -1 || joined.indexOf('__') !== -1) {
-            return false;
-        }
-        if (/[¿?¡!]/.test(joined)) {
-            return false;
-        }
-        var rows = lines.map(function (line) {
-            return line.split(',').map(function (c) { return c.trim(); });
-        });
-        var cols = rows[0].length;
-        if (cols < 2) {
-            return false;
-        }
-        for (var i = 0; i < rows.length; i++) {
-            if (rows[i].length !== cols) {
-                return false;
-            }
-            for (var j = 0; j < rows[i].length; j++) {
-                // Real CSV cells are short; long fragments = prose split badly
-                if (rows[i][j].length > 80) {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
 
     /**
      * Render JSON data as an HTML table or list if the shape is suitable.
@@ -1149,13 +1055,6 @@ odoo.define('pns_ai_chatboo.formatters', function (require) {
             return _wrapStandaloneImages(enhanceHtmlProse(content));
         }
 
-        if (trimmed.includes(',') && trimmed.split('\n').length > 1) {
-            var lines = trimmed.split('\n').filter(function (l) { return l.trim(); });
-            var hasMarkdownTable = trimmed.includes('|');
-            if (!hasMarkdownTable && looksLikeCsv(lines)) {
-                return formatCSV(lines);
-            }
-        }
 
         if (typeof ChatbooMarkdown !== 'undefined') {
             // Detect actual markdown structure (not just any character).
@@ -1203,7 +1102,6 @@ odoo.define('pns_ai_chatboo.formatters', function (require) {
         formatContent: formatContent,
         formatMarkdown: formatMarkdown,
         enhanceHtmlProse: enhanceHtmlProse,
-        formatCSV: formatCSV,
         formatJsonWithLineBreaks: formatJsonWithLineBreaks,
         formatNumber: formatNumber,
         formatJsonAsTable: formatJsonAsTable,
