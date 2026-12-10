@@ -318,6 +318,7 @@ class ChatbooController(http.Controller):
                     'messages': session.get_messages_for_chat(),
                     'input_history': session.get_input_history(),
                     'conversation_id': session.conversation_id or None,
+                    'experts': session.experts_payload(),
                 },
             }
         except Exception as e:
@@ -768,6 +769,39 @@ class ChatbooController(http.Controller):
                 'message': self._chatboo_failed(),
             }
 
+    # ──────────────────────────── Experts ─────────────────────────────────────
+
+    @http.route('/chatboo/experts', type=JSON_ROUTE_TYPE, auth='user')
+    def list_experts(self):
+        """Chips the picker may offer: experts declared in contexts this user sees."""
+        if not self._user_may_use_chatboo():
+            return self._chatboo_access_denied()
+        try:
+            return {
+                'status': 'ok',
+                'experts': request.env['ai.context'].expert_catalog(),
+            }
+        except Exception:
+            _logger.exception("Chatboo experts error")
+            return {
+                'status': 'error', 'experts': [],
+                'message': self._chatboo_failed(),
+            }
+
+    @http.route('/chatboo/sessions/experts', type=JSON_ROUTE_TYPE, auth='user')
+    def set_session_experts(self, session_id, codes=None):
+        """Keep the chips on this session until the person removes them."""
+        if not self._user_may_use_chatboo():
+            return self._chatboo_access_denied()
+        try:
+            session = self._own_session(session_id)
+            if not session:
+                return {'status': 'error', 'message': 'Session not found'}
+            return {'status': 'ok', 'experts': session.set_experts(codes or [])}
+        except Exception:
+            _logger.exception("Chatboo session experts error")
+            return {'status': 'error', 'message': self._chatboo_failed()}
+
     # ──────────────────────────── Inference (SSE) ────────────────────────────
 
     @http.route('/chatboo/stream', type='http', auth='user', methods=['POST'])
@@ -819,6 +853,8 @@ class ChatbooController(http.Controller):
             # sentence: the worker says them to the engine and narrows the
             # dataset to them.
             session.remember_marks(data.get('refs'))
+            if 'expert_codes' in data:
+                session.set_experts(data.get('expert_codes') or [])
 
             request.ai_session_ref = session_id
             request.mcp_source_channel = 'chatboo'

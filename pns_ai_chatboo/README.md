@@ -30,7 +30,7 @@ are already on.
 - The elephant in the top bar opens the chat over the current screen. Nobody leaves the record they were on.
 - It knows which record or list is on screen.
 - When several records could match, it lists them. Click a row and the next question is about that one.
-- Conversations are saved and can be reopened. Each user sees only their own.
+- Conversations are saved and can be reopened. Each user sees only their own in the chat. An AI administrator can read them all, to look into a turn next to its AI Log; only the owner writes in them.
 
 **Work while it thinks**
 - Close the chat and carry on. The answer keeps coming.
@@ -280,7 +280,7 @@ ya estás.
 - El elefante de la barra superior abre el chat encima de la pantalla actual. Nadie sale del registro en el que estaba.
 - Sabe qué registro o qué lista hay en pantalla.
 - Si varios registros encajan, los enseña. Pinchas una fila y la siguiente pregunta va sobre esa.
-- Las conversaciones se guardan y se pueden reabrir. Cada usuario ve solo las suyas.
+- Las conversaciones se guardan y se pueden reabrir. En el chat cada usuario ve solo las suyas. Un administrador de IA puede leerlas todas, para mirar un turno junto a su entrada del AI Log; solo escribe en ellas su dueño.
 
 **Trabaja mientras piensa**
 - Cierras el chat y sigues. La respuesta sigue llegando.

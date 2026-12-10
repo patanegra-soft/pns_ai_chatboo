@@ -200,6 +200,20 @@ class ChatbooAsyncRequest(models.Model):
             held_domain_codes = self.session_id._held_domain_codes()
         except Exception:
             held_domain_codes = []
+        try:
+            experts_asked = self.session_id._experts_asked(
+                self.prompt or '', self._resolved_inference_agent_code(),
+            )
+        except Exception:
+            experts_asked = None
+            _logger.warning(
+                'Chatboo async job %s: expert request skipped',
+                self.id, exc_info=True,
+            )
+        try:
+            expert_codes = self.session_id._expert_codes()
+        except Exception:
+            expert_codes = []
         last_domain_codes = _DOMAIN_CODES_LEAVE
         # Layout showmode lives on this session. Chatboo writes it, not the engine.
         try:
@@ -333,6 +347,21 @@ class ChatbooAsyncRequest(models.Model):
                     'The conversation could not be saved before the reply. Try again.'
                 ))
                 return
+        if experts_asked and experts_asked['only']:
+            said = []
+            if experts_asked['added']:
+                said.append(_(
+                    'Expert on: %s. Ask away; it stays on until you remove the chip.'
+                ) % ', '.join(experts_asked['added']))
+            if experts_asked['removed']:
+                said.append(_('Expert off: %s.') % ', '.join(experts_asked['removed']))
+            self._release_turn_cursor()
+            self._finalize(
+                ' '.join(said),
+                [], {'local_ack': True, 'experts': experts_asked['experts']},
+                error=None,
+            )
+            return
         # Limited recall of earlier pictures (1c): we send again, capped and
         # downscaled, the last pictures already seen in the conversation so
         # the model can refer to them (LLMs have no state: a picture
@@ -426,6 +455,7 @@ class ChatbooAsyncRequest(models.Model):
                 images=images or None,
                 recall_images=recall_images or None,
                 held_domain_codes=held_domain_codes,
+                expert_codes=expert_codes,
             ):
                 if self._is_cancel_requested():
                     _logger.info("Chatboo async job %s: cancel requested, stopping", self.id)
@@ -506,6 +536,8 @@ class ChatbooAsyncRequest(models.Model):
             domain_codes_out = last_domain_codes
             if domain_codes_out is _DOMAIN_CODES_LEAVE and releases_domain_codes:
                 domain_codes_out = []
+            if experts_asked:
+                done_meta = dict(done_meta or {}, experts=experts_asked['experts'])
             self._release_turn_cursor()
             self._finalize(
                 acc, struct, done_meta, error=None,
@@ -1456,6 +1488,9 @@ class ChatbooAsyncRequest(models.Model):
                     'last_domain_codes': (
                         json.dumps(domain_codes, ensure_ascii=False)
                         if domain_codes else False
+                    ),
+                    'last_domain_date': (
+                        fields.Datetime.now() if domain_codes else False
                     ),
                 })
             except Exception:
