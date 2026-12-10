@@ -2,6 +2,13 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-2.1.611_owl2-2.1.611_owl3-2.1.611 (2026-12-10)
+
+- Expert chips next to the provider: pick an expert declared in the contexts you see, and it stays on the session until you remove it. A sentence that names an expert can switch it on or off. For now, AI administrators only.
+- An answer with commas on several lines is no longer drawn as a table.
+- With a page open, a question that does not ask to change it is answered in the chat.
+- An AI administrator can read every user's conversations, to look into a turn next to its AI Log. Only the owner writes in them.
+
 ## owl1-2.1.602_owl2-2.1.602_owl3-2.1.602 (2026-11-24)
 
 - History: a session is named after its first prompt until you rename it. Before, sessions in Spanish kept the default name.

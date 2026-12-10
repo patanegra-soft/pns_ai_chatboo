@@ -98,6 +98,53 @@
     background: rgba(0, 0, 0, 0.06);
 }
 
+/* Expert chips: right of the provider. While one is on, only its contexts load. */
+.o_chatboo_experts {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+}
+.o_chatboo_expert_chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding-block: 1px;
+    padding-inline: 8px 4px;
+    border-radius: 10px;
+    font-size: 0.85em;
+    font-weight: 600;
+    color: #fff;
+    background: #6f42c1;
+    white-space: nowrap;
+}
+.o_chatboo_expert_remove {
+    padding: 2px 4px;
+    border-radius: 8px;
+    cursor: pointer;
+    opacity: 0.8;
+}
+.o_chatboo_expert_remove:hover {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.2);
+}
+.o_chatboo_expert_add {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 1px 6px;
+    border: 1px dashed #6f42c1;
+    border-radius: 10px;
+    font-size: 0.8em;
+    color: #6f42c1;
+    cursor: pointer;
+}
+.o_chatboo_expert_add:hover {
+    background: rgba(111, 66, 193, 0.08);
+}
+
 .o_chatboo_messages {
     background: var(--chatboo-bg);
     overflow-y: auto;
