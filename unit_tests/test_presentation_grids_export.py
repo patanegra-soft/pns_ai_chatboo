@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from _tenant_needles import names_tenant
+
 _GRIDS = (
     Path(__file__).resolve().parents[1]
     / 'common' / 'ai' / 'contexts' / 'domain'
@@ -81,7 +83,7 @@ def test_presentation_grids_names_pdf_excel_and_word():
     assert 'caja B' in text
     assert 'landscape' in text.lower()
     assert 'session file' in text
-    assert 'Sesame' not in text
+    assert names_tenant(text) == ''
     assert '__show_table__' in text
     assert 'assembled by the Chatboo client' in text
     assert 'mirror this turn' in text
@@ -170,10 +172,9 @@ def test_chatboo_factory_ai_names_no_tenant_apis():
             continue
         if path.suffix.lower() not in ('.py', '.md', '.xml', '.json'):
             continue
-        text = path.read_text(encoding='utf-8').lower()
-        for needle in ('sesame', 'cdmon', 'sesametime'):
-            if needle in text:
-                hits.append('%s: %s' % (path.name, needle))
+        found = names_tenant(path.read_text(encoding='utf-8'))
+        if found:
+            hits.append('%s: %s' % (path.name, found))
     assert hits == [], 'Chatboo factory ai/ names tenant APIs: %s' % hits
 
 
