@@ -2,6 +2,10 @@
 
 Qué cambia para quien usa este módulo, una sección por versión publicada, la más reciente primero. El encabezado es la etiqueta de git. Traducción de `CHANGELOG.md`; si difieren, manda el inglés.
 
+## owl1-2.1.616_owl2-2.1.616_owl3-2.1.616 (2026-12-20)
+
+- Versión de mantenimiento; el comportamiento no cambia.
+
 ## owl1-2.1.615_owl2-2.1.615_owl3-2.1.615 (2026-12-20)
 
 - Se quitan los chips de expertos. Un paquete de conocimiento entra en el turno por la pregunta, como cualquier otro; para empezar limpio, abre una sesión nueva.
