@@ -2,6 +2,10 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-2.1.616_owl2-2.1.616_owl3-2.1.616 (2026-12-20)
+
+- Maintenance release; no change in behaviour.
+
 ## owl1-2.1.615_owl2-2.1.615_owl3-2.1.615 (2026-12-20)
 
 - Expert chips are gone. A knowledge pack enters a turn through the question, like any other; for a clean start, open a new session.
