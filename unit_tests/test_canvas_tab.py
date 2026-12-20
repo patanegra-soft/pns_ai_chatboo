@@ -153,6 +153,64 @@ def test_the_design_call_leaves_its_row_on_the_turn():
     assert "'Design %s in %.0f s (%d chars)'" in step
 
 
+
+def test_the_canvas_button_is_a_turn_of_its_own_that_adds_to_the_spend():
+    """LZKH: a page from the button cost 0.19 EUR and no total counted it.
+
+    The answer's turn is closed, so the page opens its own turn. Its design
+    steps are ``llm_response`` rows, which the spend totals leave out; the
+    turn ends with an ``orchestration_summary`` holding the design spend and
+    the answer's turn.
+    """
+    totals = (
+        _ROOT.parent / 'pns_ai_mcp' / 'common' / 'models' / 'ai_log.py'
+    )
+    if totals.exists():
+        excluded = totals.read_text(encoding='utf-8').split(
+            '_USAGE_SUMMARY_EXCLUDE_ENDPOINTS = (', 1)[1].split(')', 1)[0]
+        assert "'llm_response'" in excluded
+        assert "'orchestration_summary'" not in excluded
+    process = _CANVAS_JOB.split('def _process', 1)[1].split('\n    def ', 1)[0]
+    assert 'turn = new_turn_id()' in process
+    assert 'open_turn_steps(turn)' in process
+    assert 'spend = bind_turn_side_usage()' in process
+    assert 'mcp_turn=turn' in process
+    assert "chatboo_design_from_turn=self.from_turn or ''" in process
+    assert process.index('bound_turn_side_usage()') < process.index('reset_turn_side_usage(spend)')
+    assert process.index('reset_turn_side_usage(spend)') < process.index('self._log_turn_close(')
+    close = _CANVAS_JOB.split('def _log_turn_close', 1)[1].split('\n    def ', 1)[0]
+    assert "endpoint='orchestration_summary'" in close
+    assert 'side or {}' in close
+    assert "info['from_turn'] = origin" in close
+    assert "('endpoint', '=', 'llm_response')" in close
+    start = _CANVAS_JOB.split('def _start', 1)[1].split('\n    def ', 1)[0]
+    assert "'from_turn': session._normalize_turn_id(from_turn or '')" in start
+    ask = _SESSION.split('def _ask_design', 1)[1].split('\n    def ', 1)[0]
+    assert 'note_turn_side_usage(' in ask
+    assert 'additional_info=self._design_info()' in ask
+    store = _SESSION.split('def _store_design', 1)[1].split('\n    def ', 1)[0]
+    assert "ctx.get('chatboo_design_from_turn') or ctx.get('mcp_turn')" in store
+    charts = (
+        _ROOT / 'common' / 'static' / 'src' / 'js' / 'chatboo_charts.js'
+    ).read_text(encoding='utf-8')
+    start_js = charts.split('function startCanvas', 1)[1].split('\n    function ', 1)[0]
+    assert 'turn: canvasHost.turn ? (canvasHost.turn(msgIndex) || "") : ""' in start_js
+    hosts = {
+        'owl1': ('chatboo_component_v2.js', 'this.messages'),
+        'owl2': ('chatboo_app.js', 'this.state.messages'),
+        'owl3': ('chatboo_app.js', 'this.state.messages'),
+    }
+    for stack, (name, messages) in hosts.items():
+        js = (
+            _ROOT / 'stacks' / stack / 'pns_ai_chatboo' / 'static' / 'src' / 'js' / name
+        ).read_text(encoding='utf-8')
+        assert 'turn: (msgIndex) => this._messageTurnId((%s || [])[msgIndex])' % messages in js
+        ctrl = (
+            _ROOT / 'stacks' / stack / 'pns_ai_chatboo' / 'controllers' / 'chatboo.py'
+        ).read_text(encoding='utf-8')
+        build = ctrl.split('def canvas_build', 1)[1].split('@http.route', 1)[0]
+        assert 'from_turn=turn' in build
+
 def test_paint_canvas_lives_on_the_session_class_already_loaded():
     """A second _inherit that the stack did not list never reached the model."""
     assert 'class ChatbooSessionCanvas' not in _CANVAS
@@ -574,13 +632,13 @@ def test_an_open_page_keeps_its_pack_on_every_turn():
     assert not mod.has_open_page(Session(False, '<html>page</html>'))
     edit = _CANVAS.split('def edit_page', 1)[1].split('\ndef ', 1)[0]
     assert 'if not has_open_page(session):' in edit
-    held = _SESSION.split('def _held_domain_codes', 1)[1].split('\n    def ', 1)[0]
-    assert "return ['page_tab'] if has_open_page(self) else []" in held
+    kept = _SESSION.split('def _host_session_packs', 1)[1].split('\n    def ', 1)[0]
+    assert "return ['page_tab'] if has_open_page(self) else []" in kept
     request = (
         _ROOT / 'common' / 'models' / 'chatboo_async_request.py'
     ).read_text(encoding='utf-8')
-    assert 'held_domain_codes = self.session_id._held_domain_codes()' in request
-    assert 'held_domain_codes=held_domain_codes,' in request
+    assert 'host_session_packs = self.session_id._host_session_packs()' in request
+    assert 'host_session_packs=host_session_packs,' in request
 
 
 def test_only_pictures_become_tokens():

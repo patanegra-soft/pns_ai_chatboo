@@ -117,10 +117,10 @@ def test_painted_cards_are_not_signed_again():
         src = _read('stacks', stack, 'pns_ai_chatboo', 'static', 'src', 'js', name)
         start = src.index('_restorePendingVerifications() {')
         restore = src[start:start + 1400]
-        assert 'held: this._heldCardIds()' in restore, stack
+        assert 'host_screen_cards: this._hostScreenCards()' in restore, stack
         assert 'this._restoringCards' in restore, stack
-        assert 'held: this._heldCardIds(evt.verification_id)' in _retry_method(src), stack
-        assert '_heldCardIds(except) {' in src, stack
+        assert 'host_screen_cards: this._hostScreenCards(evt.verification_id)' in _retry_method(src), stack
+        assert '_hostScreenCards(except) {' in src, stack
 
 
 def test_owl1_app_click_opens_overlay_on_14_and_15():
