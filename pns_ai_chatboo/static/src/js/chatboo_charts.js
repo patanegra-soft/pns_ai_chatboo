@@ -3073,6 +3073,7 @@
             title: canvasTitleOf(row),
             question: canvasHost.question ? (canvasHost.question(msgIndex) || "") : "",
             msg_index: msgIndex,
+            turn: canvasHost.turn ? (canvasHost.turn(msgIndex) || "") : "",
         })).then(function (res) {
             if (!res || res.status !== "ok") {
                 throw new Error((res && res.message) || "");
