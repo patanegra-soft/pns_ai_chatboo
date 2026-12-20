@@ -2,6 +2,11 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-2.1.615_owl2-2.1.615_owl3-2.1.615 (2026-12-20)
+
+- Expert chips are gone. A knowledge pack enters a turn through the question, like any other; for a clean start, open a new session.
+- A page built with the Canvas button is a turn of its own in the AI Log, linked to the answer it lays out, and what it cost now counts in the spend totals.
+
 ## owl1-2.1.611_owl2-2.1.611_owl3-2.1.611 (2026-12-10)
 
 - Expert chips next to the provider: pick an expert declared in the contexts you see, and it stays on the session until you remove it. A sentence that names an expert can switch it on or off. For now, AI administrators only.
