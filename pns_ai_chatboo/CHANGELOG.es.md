@@ -2,6 +2,11 @@
 
 Qué cambia para quien usa este módulo, una sección por versión publicada, la más reciente primero. El encabezado es la etiqueta de git. Traducción de `CHANGELOG.md`; si difieren, manda el inglés.
 
+## owl1-2.1.615_owl2-2.1.615_owl3-2.1.615 (2026-12-20)
+
+- Se quitan los chips de expertos. Un paquete de conocimiento entra en el turno por la pregunta, como cualquier otro; para empezar limpio, abre una sesión nueva.
+- Una página hecha con el botón Lienzo es un turno propio en el AI Log, enlazado a la respuesta que maqueta, y lo que cuesta ya cuenta en los totales de gasto.
+
 ## owl1-2.1.611_owl2-2.1.611_owl3-2.1.611 (2026-12-10)
 
 - Chips de expertos junto al proveedor: eliges un experto declarado en los contextos que ves, y se queda en la sesión hasta que lo quitas. Una frase que nombra a un experto puede encenderlo o apagarlo. De momento, solo para administradores de IA.

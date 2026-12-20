@@ -162,9 +162,6 @@ class ChatbooApp extends Component {
             providers: [],
             selectedProviderId: null,
             providerMenuOpen: false,
-            experts: [],             // [{code, label}] the person may pick
-            pickedExperts: [],       // chips on this session
-            expertMenuOpen: false,
             effectiveFormattingMode: null,
             canSaveRaw: false,
             currentSessionId: null,
@@ -224,8 +221,6 @@ class ChatbooApp extends Component {
         this.tipRemoveFile = _t("Remove file");
         this.tipTestConnection = _t("Test connection");
         this.tipChangeProvider = _t("Change provider");
-        this.tipAddExpert = _t("Add an expert: only its contexts are loaded");
-        this.tipRemoveExpert = _t("Remove this expert");
         this.tipNewChat = _t("New chat");
         this.tipNew = _t("New");
         this.tipHistory = _t("History");
@@ -429,7 +424,6 @@ class ChatbooApp extends Component {
         onWillStart(async () => {
             await this._checkHealth();
             await this._loadProviders();
-            await this._loadExperts();
             await this._initSessions();
             await this._ensureSkills();
         });
@@ -554,6 +548,7 @@ class ChatbooApp extends Component {
             rpc: (route, params) => rpc(route, params),
             sessionId: () => this.state.currentSessionId,
             question: (msgIndex) => this._questionBefore(msgIndex),
+            turn: (msgIndex) => this._messageTurnId((this.state.messages || [])[msgIndex]),
             confirmCancel: (yes) => this.dialog.add(ConfirmationDialog, {
                 title: _t("Cancel the page?"),
                 body: _t("The page being built will be dropped."),
@@ -795,67 +790,6 @@ class ChatbooApp extends Component {
         this.state.providerMenuOpen = false;
     }
 
-    // ──────────────────────────── Experts ────────────────────────────
-
-    get expertsToAdd() {
-        const picked = new Set(this.state.pickedExperts.map((e) => e.code));
-        return this.state.experts.filter((e) => !picked.has(e.code));
-    }
-
-    async _loadExperts() {
-        try {
-            const res = await rpc("/chatboo/experts", {});
-            if (res && res.status === "ok") {
-                this.state.experts = res.experts || [];
-            }
-        } catch (e) {
-            console.warn("Chatboo: failed to load experts:", e);
-        }
-    }
-
-    _toggleExpertMenu() {
-        this.state.expertMenuOpen = !this.state.expertMenuOpen;
-    }
-
-    _closeExpertMenu() {
-        this.state.expertMenuOpen = false;
-    }
-
-    async _addExpert(code) {
-        this.state.expertMenuOpen = false;
-        const codes = this.state.pickedExperts.map((e) => e.code);
-        if (!codes.includes(code)) {
-            codes.push(code);
-        }
-        await this._saveExperts(codes);
-    }
-
-    async _removeExpert(code) {
-        const codes = this.state.pickedExperts
-            .map((e) => e.code)
-            .filter((c) => c !== code);
-        await this._saveExperts(codes);
-    }
-
-    async _saveExperts(codes) {
-        if (!this.state.currentSessionId) {
-            return;
-        }
-        try {
-            const res = await rpc("/chatboo/sessions/experts", {
-                session_id: this.state.currentSessionId,
-                codes,
-            });
-            if (res && res.status === "ok") {
-                this.state.pickedExperts = res.experts || [];
-                return;
-            }
-        } catch (e) {
-            console.warn("Chatboo: failed to save experts:", e);
-        }
-        this.notification.add(_t("Could not change the experts."), { type: "danger" });
-    }
-
     // ──────────────────────────── Sessions ────────────────────────────
 
     /** Run fn once OWL has patched this component (or mounted it). */
@@ -967,7 +901,6 @@ class ChatbooApp extends Component {
             this.state.currentSessionId = s.id;
             this._resetSessionOccupancy();
             this.state.messages = (s.messages || []).map((m) => this._mapStoredMessage(m));
-            this.state.pickedExperts = s.experts || [];
             this.inputHistory = (s.input_history || []).slice();
             this.historyIndex = -1;
             this._scrollSoon();
@@ -1018,7 +951,6 @@ class ChatbooApp extends Component {
             const res = await rpc("/chatboo/sessions/create", {});
             if (res.status === "ok") {
                 this.state.currentSessionId = res.session.id;
-                this.state.pickedExperts = [];
                 if (clearUI) {
                     this._resetSessionOccupancy();
                     this.state.messages = [];
@@ -1692,9 +1624,6 @@ class ChatbooApp extends Component {
                         }
                     } else if (evt.event === "done") {
                         lastMeta = evt;
-                        if (Array.isArray(evt.experts)) {
-                            this.state.pickedExperts = evt.experts;
-                        }
                         if (evt.compose === "compose-model"
                                 || evt.compose === "compose-agent") {
                             this.state.effectiveFormattingMode = evt.compose;
@@ -1905,7 +1834,7 @@ class ChatbooApp extends Component {
         }
         const self = this;
         this._restoringCards = this._callJsonRoute("/pns_ai_mcp/verification/pending", {
-            held: this._heldCardIds(),
+            host_screen_cards: this._hostScreenCards(),
         })
             .then(function (res) {
                 const items = (res && res.items) || [];
@@ -1925,7 +1854,7 @@ class ChatbooApp extends Component {
         return this._restoringCards;
     }
 
-    _heldCardIds(except) {
+    _hostScreenCards(except) {
         // Cards this screen paints with their token: the server leaves it alone.
         const ids = [];
         document.querySelectorAll('[id^="pns_verif_"]').forEach(function (el) {
@@ -2003,7 +1932,7 @@ class ChatbooApp extends Component {
         }
         const self = this;
         this._callJsonRoute("/pns_ai_mcp/verification/pending", {
-            held: this._heldCardIds(evt.verification_id),
+            host_screen_cards: this._hostScreenCards(evt.verification_id),
         })
             .then(function (fresh) {
                 const items = (fresh && fresh.items) || [];
