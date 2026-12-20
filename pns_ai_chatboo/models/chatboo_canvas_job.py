@@ -6,6 +6,10 @@
 A Chatboo job like a chat turn: same thread, heartbeat, cancel and reclaim. The
 page itself is stored on the session by ``open_page``; the job keeps where it
 came from (the answer) and what it left (the URL or the reason it left none).
+
+The answer's turn is closed by then, so the page is a turn of its own: its
+design steps and an ``orchestration_summary`` with what it cost, which is the
+row the spend totals add. The summary names the answer's turn.
 """
 
 import json
@@ -32,9 +36,11 @@ class ChatbooCanvasJob(models.Model):
     instruction = fields.Text(string='Instruction')
     title = fields.Char(string='Title')
     url = fields.Char(string='Page URL')
+    from_turn = fields.Char(string='From turn')
 
     @api.model
-    def _start(self, session, tables, question='', title='', msg_index=0):
+    def _start(self, session, tables, question='', title='', msg_index=0,
+               from_turn=''):
         """Start a page for one answer of ``session``, or give the one already on its way."""
         from .chatboo_canvas import tables_from_client
 
@@ -62,6 +68,7 @@ class ChatbooCanvasJob(models.Model):
             'tables': json.dumps(blocks, ensure_ascii=False, default=str),
             'instruction': instruction,
             'title': str(title or '').strip()[:200],
+            'from_turn': session._normalize_turn_id(from_turn or '') or False,
         })
         job = job.with_env(self.env)
         if not _is_test_mode(self.env):
@@ -103,6 +110,16 @@ class ChatbooCanvasJob(models.Model):
         self._close({'state': 'running', 'started_at': fields.Datetime.now()})
         beat = self._start_heartbeat()
         url = ''
+        from odoo.addons.pns_ai_mcp.utils.llm_usage import (
+            bind_turn_side_usage, bound_turn_side_usage, reset_turn_side_usage,
+        )
+        from odoo.addons.pns_ai_mcp.utils.mcp_correlation import (
+            new_turn_id, open_turn_steps,
+        )
+        turn = new_turn_id()
+        open_turn_steps(turn)
+        spend = bind_turn_side_usage()
+        side = {}
         try:
             from .chatboo_canvas import open_page
 
@@ -113,6 +130,8 @@ class ChatbooCanvasJob(models.Model):
             sessions = self.env['chatboo.session'].with_context(
                 ai_session_ref=self.session_id.id,
                 chatboo_canvas_job=self.id,
+                mcp_turn=turn,
+                chatboo_design_from_turn=self.from_turn or '',
             )
             url = open_page(
                 sessions, blocks, self.instruction or '', new=True,
@@ -121,7 +140,10 @@ class ChatbooCanvasJob(models.Model):
         except Exception:
             _logger.exception('Chatboo canvas job %s: build failed', self.id)
         finally:
+            side = bound_turn_side_usage()
+            reset_turn_side_usage(spend)
             self._stop_heartbeat(beat)
+        self._log_turn_close(turn, side, bool(url))
         vals = {'state': 'done', 'finished_at': fields.Datetime.now()}
         if self._is_cancel_requested():
             _logger.info('Chatboo canvas job %s: cancelled, page dropped', self.id)
@@ -133,6 +155,47 @@ class ChatbooCanvasJob(models.Model):
                 'error': _('No page was built. The reason is in the AI History.'),
             })
         self._close(vals)
+
+    def _log_turn_close(self, turn, side, built):
+        """The page's own turn ends: one ``orchestration_summary`` with its spend.
+
+        The design steps are ``llm_response`` rows, which the spend totals
+        leave out because a chat turn's summary already holds them. This row
+        is that summary for the page. Who laid it out is the last design step
+        of this turn.
+        """
+        self.ensure_one()
+        if 'ai.log' not in self.env:
+            return
+        try:
+            engine = self.env['ai.execution.engine']
+            last = self.env['ai.log'].sudo().search([
+                ('turn', '=', turn), ('endpoint', '=', 'llm_response'),
+            ], order='id desc', limit=1)
+            log_turn, step = engine.with_context(mcp_turn=turn)._resolve_log_threading()
+            origin = self.from_turn or ''
+            summary = 'Turn completed · design · %s' % (
+                'page' if built else 'no page'
+            )
+            if origin:
+                summary += ' · from turn %s' % origin
+            info = {'need': 'design', 'session_id': self.session_id.id}
+            if origin:
+                info['from_turn'] = origin
+            engine._log_llm_inference(
+                last.provider_id if last else None,
+                side or {},
+                endpoint='orchestration_summary',
+                agent_code=self.session_id._canvas_agent_code(),
+                turn=log_turn,
+                turn_step=step,
+                user_prompt=(self.instruction or '')[:480],
+                additional_info=info,
+                result_summary=summary,
+                status='ok' if built else 'error',
+            )
+        except Exception:
+            _logger.debug('Chatboo canvas job %s: could not close the turn', self.id, exc_info=True)
 
     def _close(self, vals):
         """The system writes the job's state, on a fresh cursor: the heartbeat
