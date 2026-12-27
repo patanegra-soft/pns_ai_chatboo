@@ -4,4 +4,11 @@
     <record id="ai_agent_chatboo" model="ai.agent">
         <field name="is_agent_conversational" eval="True"/>
     </record>
+    <!-- Twenty rounds: a question in several parts (sales, purchases,
+         balance, ...) runs out of ten. Only a Chatboo still on the engine
+         default (10, or 0 = default) moves; a number set by hand stays. -->
+    <function model="ai.agent" name="write">
+        <value model="ai.agent" search="[('code', '=', 'pns_ai_chatboo'), ('max_agent_rounds', 'in', (0, 10))]"/>
+        <value eval="{'max_agent_rounds': 20}"/>
+    </function>
 </odoo>

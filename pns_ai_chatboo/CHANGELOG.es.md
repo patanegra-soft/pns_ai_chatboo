@@ -2,6 +2,10 @@
 
 Qué cambia para quien usa este módulo, una sección por versión publicada, la más reciente primero. El encabezado es la etiqueta de git. Traducción de `CHANGELOG.md`; si difieren, manda el inglés.
 
+## owl1-2.1.618_owl2-2.1.618_owl3-2.1.618 (2026-12-27)
+
+- Chatboo tiene veinte rondas por pregunta en vez de diez: una pregunta de varias partes ya no se queda a medias. Al actualizar, el agente pasa del valor de siempre a veinte; un número puesto a mano en IA → Agentes se queda.
+
 ## owl1-2.1.617_owl2-2.1.617_owl3-2.1.617 (2026-12-27)
 
 - Cuando la IA pide cambiar algo, Chatboo enseña una tira con el botón Revisar. Revisar abre el mismo diálogo Revisar y confirmar de Autorizaciones, con el plan entero y el paso a paso; Confirmar y Rechazar están ahí. Al cerrarlo, el chat dice cómo acabó y la IA sigue, como antes. Si se cierra sin decidir, la tira se queda.
