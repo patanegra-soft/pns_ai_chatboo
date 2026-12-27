@@ -2,6 +2,11 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-2.1.617_owl2-2.1.617_owl3-2.1.617 (2026-12-27)
+
+- When the AI asks to change something, Chatboo shows a strip with a Review button. Review opens the same Review and confirm dialog as Authorizations, with the full plan and step by step; Confirm and Reject are there. When it closes, the chat says how it ended and the AI goes on, as before. Closed without deciding, the strip stays.
+- Needs pns_ai_mcp 3.1.1104.
+
 ## owl1-2.1.616_owl2-2.1.616_owl3-2.1.616 (2026-12-20)
 
 - Maintenance release; no change in behaviour.
