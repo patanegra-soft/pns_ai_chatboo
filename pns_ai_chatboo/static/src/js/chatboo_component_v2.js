@@ -2140,13 +2140,13 @@ odoo.define('pns_ai_chatboo.Chatboo', function (require) {
 
         _restorePendingVerifications() {
             // Same SoT as Security → Authorizations: live pending rows, not SSE memory.
-            // One at a time: two answers in flight would each sign the same card.
+            // Peek: the strip only reads; it never signs a card another screen paints.
             if (this._restoringCards) {
                 return this._restoringCards;
             }
             var self = this;
             this._restoringCards = this._callJsonRoute('/pns_ai_mcp/verification/pending', {
-                host_screen_cards: this._hostScreenCards(),
+                peek: true,
             })
                 .then(function (res) {
                     var items = (res && res.items) || [];
@@ -2166,46 +2166,20 @@ odoo.define('pns_ai_chatboo.Chatboo', function (require) {
             return this._restoringCards;
         }
 
-        _hostScreenCards(except) {
-            // Cards this screen paints with their token: the server leaves it alone.
-            var ids = [];
-            document.querySelectorAll('[id^="pns_verif_"]').forEach(function (el) {
-                var id = el.id.slice('pns_verif_'.length);
-                if (id && id !== except && el.dataset.confirmToken) {
-                    ids.push(id);
-                }
-            });
-            return ids;
-        }
-
         // ══════════════════════════════════════════════════════════════════════
-        // 5. SAFE PLAN VERIFICATION — Confirm/reject AI operations
+        // 5. SAFE PLAN VERIFICATION — the strip that sends to Review and confirm
         // ══════════════════════════════════════════════════════════════════════
 
         /**
-         * Render the Safe Plan verification card (fixed-position overlay).
+         * When the AI proposes a write (safe_plan_request), a strip says so with
+         * a Review button. Review opens the Review and confirm dialog of
+         * Security → Authorizations (pns_ai_mcp): one dialog, wherever the
+         * person approves. Confirm and Reject live only there. When it closes,
+         * /pns_ai_mcp/verification/outcome says how it ended and the chat goes on.
          *
-         * This is the human-in-the-loop confirmation UI. When the AI proposes
-         * a write operation (via safe_plan_request), the server sends a
-         * bus notification that triggers this method.
-         *
-         * Flow:
-         *   1. Server creates pending operation → bus notification
-         *   2. This method renders a confirmation card with danger level colors
-         *   3. User clicks Confirm → /pns_ai_mcp/verification/confirm
-         *   4. User clicks Cancel  → /pns_ai_mcp/verification/cancel
-         *   5. CRUD writes → local ack in chat (no LLM). fetch_url → _runResultTurn().
-         *
-         * Danger levels determine UI treatment (informational only):
-         *   🟢 low    (create/copy/url whitelisted) → green border
-         *   🟡 medium (write/url not whitelisted)   → amber border
-         *   🔴 high   (unlink)                      → red border, 5-second cooldown
-         *
-         * @param {Object} evt - Verification event from bus
-         * @param {string} evt.verification_id - Unique operation ID (e.g. 'WRIT00000042')
-         * @param {string} evt.danger_level   - 'low' | 'medium' | 'high'
+         * @param {Object} evt - Verification event (SSE, bus or pending route)
+         * @param {string} evt.verification_id - e.g. 'WRIT00000042'
          * @param {string} [evt.title]         - Operation title
-         * @param {string[]} [evt.plan]         - Human-readable step descriptions
          */
         _showChoiceList(evt) {
             const self = this;
@@ -2234,274 +2208,38 @@ odoo.define('pns_ai_chatboo.Chatboo', function (require) {
             }
         }
 
-        _retryRefusedCard(evt, card, res, status, enable, again) {
-            // The card was refused, not the operation: nothing ran, so the AI is
-            // not told (it would propose the write again). The person already
-            // pressed Confirm: the card takes a fresh token and confirms once more.
-            const err = res && res.error;
-            if (err !== 'too_soon' && err !== 'bad_token' && err !== 'missing_token') {
-                return false;
-            }
-            const giveUp = function () {
-                status.style.color = '#c62828';
-                status.textContent = _t('Could not confirm the operation. Press Confirm again.');
-                enable();
-            };
-            if (!again) {
-                giveUp();
-                return true;
-            }
-            // A fresh token restarts the wait the server asks of a high-risk card.
-            const wait = evt.danger_level === 'high' ? 5500 : 0;
-            status.style.color = '#555';
-            status.textContent = _t('Confirming…');
-            if (err === 'too_soon') {
-                setTimeout(again, wait || 1000);
-                return true;
-            }
-            const self = this;
-            this._callJsonRoute('/pns_ai_mcp/verification/pending', {
-                host_screen_cards: this._hostScreenCards(evt.verification_id),
-            })
-                .then(function (fresh) {
-                    const items = (fresh && fresh.items) || [];
-                    items.forEach(function (item) {
-                        if (item && item.verification_id) {
-                            self._showVerificationUI(item);
-                        }
-                    });
-                    const still = items.some(function (item) {
-                        return item && item.verification_id === evt.verification_id;
-                    });
-                    if (!still) {
-                        status.textContent = _t('This operation is no longer pending.');
-                        setTimeout(function () { card.remove(); }, 2500);
-                        return;
-                    }
-                    setTimeout(again, wait);
-                })
-                .catch(giveUp);
-            return true;
-        }
-
         _showVerificationUI(evt) {
             const self = this;
-            this._verificationPending = true;
-            const existing = document.getElementById('pns_verif_' + evt.verification_id);
-            if (existing) {
-                if (evt.confirm_token) {
-                    existing.dataset.confirmToken = evt.confirm_token;
-                }
+            if (!evt || !evt.verification_id) {
                 return;
             }
-
-            // ── Danger level → colors ──────────────────────────────────────
-            const danger = evt.danger_level || 'medium';
-            const COLORS = {
-                low:    { border: '#43a047', title: '#2e7d32', emoji: '🟢', label: 'Low risk' },
-                medium: { border: '#e0a800', title: '#9a6b00', emoji: '🟡', label: 'Medium risk' },
-                high:   { border: '#c62828', title: '#b71c1c', emoji: '🔴', label: 'High risk' },
-            };
-            const dc = COLORS[danger] || COLORS.medium;
-
+            this._verificationPending = true;
+            if (document.getElementById('pns_verif_' + evt.verification_id)) {
+                return;
+            }
             const card = document.createElement('div');
             card.id = 'pns_verif_' + evt.verification_id;
-            if (evt.confirm_token) {
-                card.dataset.confirmToken = evt.confirm_token;
-            }
-            card.style.cssText = 'position:fixed;right:24px;bottom:24px;z-index:20000;max-width:420px;background:#fff;border:1px solid ' + dc.border + ';border-left:5px solid ' + dc.border + ';border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:14px 16px;font-family:system-ui,Segoe UI,sans-serif;font-size:13px;color:#222;';
+            card.style.cssText = 'position:fixed;right:24px;bottom:24px;z-index:20000;max-width:420px;background:#fff;border:1px solid #e0a800;border-left:5px solid #e0a800;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:12px 16px;font-family:system-ui,Segoe UI,sans-serif;font-size:13px;color:#222;';
 
             const title = document.createElement('div');
-            title.style.cssText = 'font-weight:700;margin-bottom:6px;color:' + dc.title + ';';
-            title.textContent = dc.emoji + ' ' + _t('Confirm AI operation') + (evt.title ? (' \u2014 ' + evt.title) : '');
+            title.style.cssText = 'font-weight:700;margin-bottom:8px;color:#9a6b00;';
+            title.textContent = '\u26a0\ufe0f ' + _t('The AI asks for your confirmation')
+                + (evt.title ? (' \u2014 ' + evt.title) : '');
             card.appendChild(title);
 
-            // Danger badge
-            if (danger !== 'low') {
-                const badge = document.createElement('span');
-                badge.style.cssText = 'display:inline-block;padding:2px 8px;border-radius:3px;font-size:11px;font-weight:600;color:#fff;background:' + dc.border + ';margin-bottom:8px;';
-                badge.textContent = dc.emoji + ' ' + _t(dc.label);
-                card.appendChild(badge);
-            }
-
-            if (evt.plan && evt.plan.length) {
-                const ul = document.createElement('ul');
-                ul.style.cssText = 'margin:6px 0 10px 0;padding-left:18px;';
-                evt.plan.forEach(function (line) {
-                    const li = document.createElement('li');
-                    li.style.marginBottom = '2px';
-                    li.textContent = line;
-                    ul.appendChild(li);
-                });
-                card.appendChild(ul);
-            }
-
-            const msg = document.createElement('div');
-            msg.style.cssText = 'margin-bottom:10px;color:#555;';
-            msg.textContent = _t('This operation will not run until you confirm it.');
-            card.appendChild(msg);
-
             const status = document.createElement('div');
-            status.style.cssText = 'margin-top:8px;font-size:12px;';
+            status.style.cssText = 'margin-top:8px;font-size:12px;color:#555;';
 
-            const confirmBtn = document.createElement('button');
-            confirmBtn.style.cssText = 'background:#2e7d32;color:#fff;border:none;border-radius:5px;padding:6px 14px;cursor:pointer;font-weight:600;';
-            const cancelBtn = document.createElement('button');
-            cancelBtn.textContent = _t('Cancel');
-            cancelBtn.style.cssText = 'background:#eee;color:#333;border:none;border-radius:5px;padding:6px 14px;cursor:pointer;';
-
-            // ── Cooldown for high-danger operations ────────────────────────
-            const COOLDOWN_SECS = (danger === 'high') ? 5 : 0;
-            if (COOLDOWN_SECS > 0) {
-                confirmBtn.disabled = true;
-                confirmBtn.style.opacity = '.5';
-                let remaining = COOLDOWN_SECS;
-                confirmBtn.textContent = _t('Confirm') + ' (' + remaining + 's)';
-                const cooldownTimer = setInterval(function () {
-                    remaining--;
-                    if (remaining <= 0) {
-                        clearInterval(cooldownTimer);
-                        confirmBtn.disabled = false;
-                        confirmBtn.style.opacity = '1';
-                        confirmBtn.textContent = _t('Confirm');
-                    } else {
-                        confirmBtn.textContent = _t('Confirm') + ' (' + remaining + 's)';
-                    }
-                }, 1000);
-            } else {
-                confirmBtn.textContent = _t('Confirm');
-            }
-
-            const disable = function () {
-                confirmBtn.disabled = true; cancelBtn.disabled = true;
-                confirmBtn.style.opacity = '.6'; cancelBtn.style.opacity = '.6';
-            };
-            const enable = function () {
-                confirmBtn.disabled = false; cancelBtn.disabled = false;
-                confirmBtn.style.opacity = '1'; cancelBtn.style.opacity = '1';
-            };
-
-            const sendConfirm = function (retried) {
-                disable();
-                status.style.color = '#555';
-                status.textContent = _t('Confirming…');
-                // Phase A: confirm only (fast). Never execute in this HTTP call.
-                self._callJsonRoute(
-                    '/pns_ai_mcp/verification/confirm',
-                    {
-                        verification_id: evt.verification_id,
-                        confirm_token: card.dataset.confirmToken || evt.confirm_token || '',
-                    },
-                    { timeoutMs: 8000 }
-                )
-                    .then(function (res) {
-                        const ok = res && res.success !== false;
-                        const busy = res && res.busy;
-                        const idem = res && res.idempotent;
-                        const err = (res && res.error) || '';
-                        self._verificationPending = false;
-                        self.state.thinking = false;
-                        self.state.disabled = false;
-                        if (self._updateSystrayBadge) { self._updateSystrayBadge(); }
-                        if (!ok && self._retryRefusedCard(
-                            evt, card, res, status, enable,
-                            retried ? null : function () { sendConfirm(true); })) {
-                            return;
-                        }
-                        if (!ok) {
-                            status.style.color = busy ? '#9a6b00' : '#c62828';
-                            status.textContent = busy
-                                ? _t('Already being confirmed in another window…')
-                                : (_t('Error: ') + err);
-                            confirmBtn.disabled = false;
-                            cancelBtn.disabled = false;
-                            confirmBtn.style.opacity = '1';
-                            cancelBtn.style.opacity = '1';
-                            self._finishVerificationOutcome(
-                                evt, res || { success: false }, 'confirm');
-                            return;
-                        }
-                        if (idem || (res && res.status === 'executed')) {
-                            status.style.color = '#2e7d32';
-                            status.textContent = _t('Already executed');
-                            setTimeout(function () { card.remove(); }, 2500);
-                            self._finishVerificationOutcome(evt, res, 'confirm');
-                            return;
-                        }
-                        status.style.color = '#2e7d32';
-                        status.textContent = _t('Confirmed — applying…');
-                        return self._callJsonRoute(
-                            '/pns_ai_mcp/verification/execute',
-                            {
-                                verification_id: evt.verification_id,
-                                confirm_token: card.dataset.confirmToken || evt.confirm_token || '',
-                            },
-                            { timeoutMs: 20000 }
-                        ).then(function (ex) {
-                            const done = ex && ex.success !== false && ex.status === 'executed';
-                            status.style.color = '#2e7d32';
-                            status.textContent = done
-                                ? _t('Operation executed')
-                                : _t('Confirmed — apply pending (Approvals if needed)');
-                            setTimeout(function () { card.remove(); }, 2500);
-                            self._finishVerificationOutcome(evt, ex || res, 'confirm');
-                        }).catch(function () {
-                            status.style.color = '#2e7d32';
-                            status.textContent = _t('Confirmed — apply pending (Approvals if needed)');
-                            setTimeout(function () { card.remove(); }, 2500);
-                            self._finishVerificationOutcome(evt, res, 'confirm');
-                        });
-                    })
-                    .catch(function (e) {
-                        status.style.color = '#c62828';
-                        var msg = (e && e.name === 'AbortError')
-                            ? _t('Timeout confirming (server busy). Retry Confirm.')
-                            : (_t('Error: ') + e);
-                        status.textContent = msg;
-                        confirmBtn.disabled = false;
-                        cancelBtn.disabled = false;
-                        confirmBtn.style.opacity = '1';
-                        cancelBtn.style.opacity = '1';
-                        self._verificationPending = false;
-                        self.state.thinking = false;
-                        self.state.disabled = false;
-                        if (self._updateSystrayBadge) { self._updateSystrayBadge(); }
-                        self._finishVerificationOutcome(
-                            evt, { success: false, error: String(e) }, 'confirm');
-                    });
-            };
-            confirmBtn.addEventListener('click', function () { sendConfirm(false); });
-
-            cancelBtn.addEventListener('click', function () {
-                disable();
-                self._callJsonRoute('/pns_ai_mcp/verification/cancel', { verification_id: evt.verification_id })
-                    .then(function (res) {
-                        status.style.color = '#555';
-                        status.textContent = _t('Operation cancelled');
-                        setTimeout(function () { card.remove(); }, 2000);
-                        self._verificationPending = false;
-                        self.state.thinking = false;
-                        self.state.disabled = false;
-                        if (self._updateSystrayBadge) { self._updateSystrayBadge(); }
-                        self._finishVerificationOutcome(evt, res || {}, 'cancel');
-                    })
-                    .catch(function () {
-                        card.remove();
-                        self._verificationPending = false;
-                        self.state.thinking = false;
-                        self.state.disabled = false;
-                        if (self._updateSystrayBadge) { self._updateSystrayBadge(); }
-                        self._appendVerificationAck(
-                            _t('Alright — I cancelled «%s». No changes were applied.')
-                                .replace('%s', (evt && evt.title) || _t('the operation'))
-                        );
-                    });
+            const reviewBtn = document.createElement('button');
+            reviewBtn.textContent = _t('Review');
+            reviewBtn.style.cssText = 'background:#2e7d32;color:#fff;border:none;border-radius:5px;padding:6px 14px;cursor:pointer;font-weight:600;';
+            reviewBtn.addEventListener('click', function () {
+                self._reviewVerification(evt, card, status, reviewBtn);
             });
 
             const btnRow = document.createElement('div');
             btnRow.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;';
-            btnRow.appendChild(cancelBtn);
-            btnRow.appendChild(confirmBtn);
+            btnRow.appendChild(reviewBtn);
             card.appendChild(btnRow);
             card.appendChild(status);
             document.body.appendChild(card);
@@ -2514,6 +2252,91 @@ odoo.define('pns_ai_chatboo.Chatboo', function (require) {
                     }
                 } catch (_) {}
             }
+        }
+
+        async _reviewVerification(evt, card, status, reviewBtn) {
+            // pns_ai_mcp hands back its Review and confirm action for this request.
+            reviewBtn.disabled = true;
+            let res = null;
+            try {
+                res = await this._callJsonRoute('/pns_ai_mcp/verification/review', {
+                    verification_id: evt.verification_id,
+                });
+            } catch (e) {
+                res = null;
+            }
+            reviewBtn.disabled = false;
+            if (!res || !res.action) {
+                status.style.color = '#c62828';
+                status.textContent = _t('This operation is no longer pending.');
+                setTimeout(function () { card.remove(); }, 2500);
+                return;
+            }
+            const overlay = document.getElementById('o_chatboo_persistent_overlay');
+            const prevZ = overlay ? overlay.style.zIndex : '';
+            if (overlay) {
+                overlay.style.zIndex = '1000';
+            }
+            // The strip sits above every dialog: out of the way while it is open.
+            card.style.display = 'none';
+            let done = false;
+            const closed = () => {
+                if (done) {
+                    return;
+                }
+                done = true;
+                this._restoreChatbooOverlayZ(overlay, prevZ);
+                card.style.display = '';
+                this._afterReview(evt, card, status, 0);
+            };
+            const actionOpts = { on_close: closed, onClose: closed };
+            try {
+                if (this.props.doAction) {
+                    await this.props.doAction(res.action, actionOpts);
+                } else if (this.env && this.env.services && this.env.services.action) {
+                    await this.env.services.action.doAction(res.action, actionOpts);
+                } else {
+                    closed();
+                }
+            } catch (e) {
+                closed();
+                throw e;
+            }
+        }
+
+        _afterReview(evt, card, status, tries) {
+            // How it ended, from pns_ai_mcp: the chat says it and the AI goes on.
+            // Closed without deciding, the strip stays.
+            const self = this;
+            this._callJsonRoute('/pns_ai_mcp/verification/outcome', {
+                verification_id: evt.verification_id,
+            })
+                .then(function (res) {
+                    const st = res && res.status;
+                    if (st === 'pending') {
+                        return;
+                    }
+                    if (st === 'confirmed' && tries < 10) {
+                        status.style.color = '#2e7d32';
+                        status.textContent = _t('Confirmed — applying…');
+                        setTimeout(function () {
+                            self._afterReview(evt, card, status, tries + 1);
+                        }, 1500);
+                        return;
+                    }
+                    card.remove();
+                    self._verificationPending = false;
+                    self.state.thinking = false;
+                    self.state.disabled = false;
+                    if (self._updateSystrayBadge) { self._updateSystrayBadge(); }
+                    if (st === 'executed' || st === 'cancelled') {
+                        self._finishVerificationOutcome(
+                            evt, res, st === 'cancelled' ? 'cancel' : 'confirm');
+                    }
+                })
+                .catch(function () {
+                    return undefined;
+                });
         }
 
         // ══════════════════════════════════════════════════════════════════════
