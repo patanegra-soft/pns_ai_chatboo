@@ -67,60 +67,43 @@ def test_owl1_restores_from_pending_route_on_show():
     assert '#home' not in tray
 
 
-def _confirm_handler(src):
-    start = src.index("const sendConfirm = function (retried) {")
-    return src[start:start + 1500]
-
-
-def _retry_method(src):
-    start = src.index('_retryRefusedCard(evt, card, res, status, enable, again) {')
-    return src[start:start + 2600]
-
-
 def test_badge_peeks_without_rotating_the_card_token():
     for stack in ('owl1', 'owl2', 'owl3'):
         tray = _read('stacks', stack, 'pns_ai_chatboo', 'static', 'src', 'js', 'chatboo_systray.js')
         assert 'peek: true' in tray, stack
 
 
-def test_refused_card_stays_and_does_not_ask_the_ai():
-    files = (
-        ('owl1', 'chatboo_component_v2.js'),
-        ('owl2', 'chatboo_app.js'),
-        ('owl3', 'chatboo_app.js'),
-    )
-    for stack, name in files:
+_CHAT_FILES = (
+    ('owl1', 'chatboo_component_v2.js'),
+    ('owl2', 'chatboo_app.js'),
+    ('owl3', 'chatboo_app.js'),
+)
+
+
+def test_strip_sends_to_the_shared_review_dialog():
+    """Confirm and Reject live in pns_ai_mcp's Review and confirm, not in Chatboo."""
+    for stack, name in _CHAT_FILES:
         src = _read('stacks', stack, 'pns_ai_chatboo', 'static', 'src', 'js', name)
-        handler = _confirm_handler(src)
-        assert 'self._retryRefusedCard(' in handler, stack
-        assert 'evt, card, res, status, enable,' in handler, stack
-        retry = _retry_method(src)
-        for err in ('too_soon', 'bad_token', 'missing_token'):
-            assert err in retry, (stack, err)
-        assert '/pns_ai_mcp/verification/pending' in retry, stack
-        assert '_runAssistantTurn' not in retry, stack
-        assert '_finishVerificationOutcome' not in retry, stack
-        # The person already pressed Confirm: the card confirms again by itself, once.
-        assert 'setTimeout(again, wait)' in retry, stack
-        assert 'retried ? null : function () { sendConfirm(true); }' in src, stack
-        assert 'sendConfirm(false)' in src, stack
-        assert 'out of date' not in src, stack
+        assert '/pns_ai_mcp/verification/review' in src, stack
+        assert '/pns_ai_mcp/verification/outcome' in src, stack
+        assert 'verification/confirm' not in src, stack
+        assert 'verification/execute' not in src, stack
+        assert 'verification/cancel' not in src, stack
+        assert 'confirmToken' not in src, stack
+        assert '_retryRefusedCard' not in src, stack
+        after = src[src.index('_afterReview(evt, card, status, tries) {'):][:1800]
+        assert "st === 'pending'" in after or 'st === "pending"' in after, stack
+        assert '_finishVerificationOutcome(' in after, stack
 
 
-def test_painted_cards_are_not_signed_again():
-    files = (
-        ('owl1', 'chatboo_component_v2.js'),
-        ('owl2', 'chatboo_app.js'),
-        ('owl3', 'chatboo_app.js'),
-    )
-    for stack, name in files:
+def test_restore_only_peeks():
+    for stack, name in _CHAT_FILES:
         src = _read('stacks', stack, 'pns_ai_chatboo', 'static', 'src', 'js', name)
         start = src.index('_restorePendingVerifications() {')
-        restore = src[start:start + 1400]
-        assert 'host_screen_cards: this._hostScreenCards()' in restore, stack
+        restore = src[start:start + 900]
+        assert 'peek: true' in restore, stack
         assert 'this._restoringCards' in restore, stack
-        assert 'host_screen_cards: this._hostScreenCards(evt.verification_id)' in _retry_method(src), stack
-        assert '_hostScreenCards(except) {' in src, stack
+        assert '_hostScreenCards' not in src, stack
 
 
 def test_owl1_app_click_opens_overlay_on_14_and_15():

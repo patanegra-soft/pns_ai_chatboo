@@ -2,6 +2,11 @@
 
 Qué cambia para quien usa este módulo, una sección por versión publicada, la más reciente primero. El encabezado es la etiqueta de git. Traducción de `CHANGELOG.md`; si difieren, manda el inglés.
 
+## owl1-2.1.617_owl2-2.1.617_owl3-2.1.617 (2026-12-27)
+
+- Cuando la IA pide cambiar algo, Chatboo enseña una tira con el botón Revisar. Revisar abre el mismo diálogo Revisar y confirmar de Autorizaciones, con el plan entero y el paso a paso; Confirmar y Rechazar están ahí. Al cerrarlo, el chat dice cómo acabó y la IA sigue, como antes. Si se cierra sin decidir, la tira se queda.
+- Necesita pns_ai_mcp 3.1.1104.
+
 ## owl1-2.1.616_owl2-2.1.616_owl3-2.1.616 (2026-12-20)
 
 - Versión de mantenimiento; el comportamiento no cambia.
