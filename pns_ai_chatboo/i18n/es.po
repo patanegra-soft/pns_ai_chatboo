@@ -3112,3 +3112,15 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:pns_ai_chatboo.res_config_settings_view_form_chatboo_mcp
 msgid "Show the Chatboo launcher in the top bar."
 msgstr "Muestra el lanzador de Chatboo en la barra superior."
+
+#. module: pns_ai_chatboo
+#. openerp-web
+#: code:addons/pns_ai_chatboo/static/src/js/chatboo_component_v2.js:0
+msgid "The AI asks for your confirmation"
+msgstr "La IA pide tu confirmación"
+
+#. module: pns_ai_chatboo
+#. openerp-web
+#: code:addons/pns_ai_chatboo/static/src/js/chatboo_component_v2.js:0
+msgid "Review"
+msgstr "Revisar"
