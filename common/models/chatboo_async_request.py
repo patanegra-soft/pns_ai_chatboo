@@ -1335,6 +1335,7 @@ class ChatbooAsyncRequest(models.Model):
                     'model': _model,
                     'provider': _provider,
                     'display_currency': _display_currency,
+                    'failover_notice': _dm.get('failover_notice') or '',
                 }
                 if (_model or _provider) else None
             )
@@ -1343,6 +1344,7 @@ class ChatbooAsyncRequest(models.Model):
                 'provider': _provider,
                 'display_currency': _display_currency,
                 'protocol': _dm.get('protocol') or '',
+                'failover_notice': _dm.get('failover_notice') or '',
                 'context_limit': _ctx_limit,
                 'usage': _usage,
                 'sources': _sources,

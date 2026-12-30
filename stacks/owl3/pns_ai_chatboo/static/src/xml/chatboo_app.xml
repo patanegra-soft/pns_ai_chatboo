@@ -265,6 +265,10 @@
                                     <t t-out="msg.meta.model"/>
                                     <t t-if="msg.meta.provider"> · <t t-out="msg.meta.provider"/></t>
                                 </div>
+                                <div t-if="msg.meta.failover_notice" class="text-muted" style="font-size:0.85em;">
+                                    <i class="fa fa-random me-1"/>
+                                    <t t-out="msg.meta.failover_notice"/>
+                                </div>
                             </t>
                             <t t-if="msg.meta and msg.meta.sources and msg.meta.sources.length">
                                 <div class="text-muted" style="font-size:0.85em;">
