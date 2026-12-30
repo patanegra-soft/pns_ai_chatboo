@@ -2751,6 +2751,7 @@ odoo.define('pns_ai_chatboo.Chatboo', function (require) {
                     ? {
                         model: __meta.model || '',
                         provider: __meta.provider || '',
+                        failover_notice: __meta.failover_notice || '',
                         compose: __meta.compose || '',
                         display_currency: __meta.display_currency || '',
                     }
@@ -2996,6 +2997,7 @@ odoo.define('pns_ai_chatboo.Chatboo', function (require) {
                         ? {
                             model: __meta.model || '',
                             provider: __meta.provider || '',
+                            failover_notice: __meta.failover_notice || '',
                             display_currency: __meta.display_currency || '',
                         }
                         : null,
@@ -5893,6 +5895,10 @@ odoo.define('pns_ai_chatboo.Chatboo', function (require) {
                                     <i class="fa fa-microchip" style="margin-right: 4px;"></i>
                                     <t t-esc="msg.model_details.model"/>
                                     <t t-if="msg.model_details.provider"> · <t t-esc="msg.model_details.provider"/></t>
+                                </div>
+                                <div t-if="msg.model_details.failover_notice" class="text-muted" style="font-size: 0.85em;">
+                                    <i class="fa fa-random" style="margin-right: 4px;"></i>
+                                    <t t-esc="msg.model_details.failover_notice"/>
                                 </div>
                             </t>
                             <t t-elif="msg.role === 'assistant' and !msg.model_details and !msg.local_ack">
