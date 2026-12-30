@@ -2,6 +2,10 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-2.1.621_owl2-2.1.621_owl3-2.1.621 (2026-12-30)
+
+- Creating a skill from a turn takes the new six-character turn codes, and the four-character ones of before. Needs pns_ai_mcp 3.1.1126.
+
 ## owl1-2.1.620_owl2-2.1.620_owl3-2.1.620 (2026-12-30)
 
 - The card of a skill just created, changed or renamed comes in the language of the person. Needs pns_ai_mcp 3.1.1121.
