@@ -2,6 +2,14 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-2.1.620_owl2-2.1.620_owl3-2.1.620 (2026-12-30)
+
+- The card of a skill just created, changed or renamed comes in the language of the person. Needs pns_ai_mcp 3.1.1121.
+
+## owl1-2.1.619_owl2-2.1.619_owl3-2.1.619 (2026-12-30)
+
+- When the main provider does not answer and a backup one does, a discreet line under the answer says so. Needs pns_ai_mcp 3.1.1117.
+
 ## owl1-2.1.618_owl2-2.1.618_owl3-2.1.618 (2026-12-27)
 
 - Chatboo has twenty rounds per question instead of ten: a question in several parts no longer stops halfway. An update moves the agent from the old default; a number set by hand under AI → Agents stays.
