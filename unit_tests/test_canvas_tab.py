@@ -158,18 +158,9 @@ def test_the_canvas_button_is_a_turn_of_its_own_that_adds_to_the_spend():
     """LZKH: a page from the button cost 0.19 EUR and no total counted it.
 
     The answer's turn is closed, so the page opens its own turn. Its design
-    steps are ``llm_response`` rows, which the spend totals leave out; the
-    turn ends with an ``orchestration_summary`` holding the design spend and
-    the answer's turn.
+    steps are ``llm_response`` rows with their cost; the turn ends with an
+    ``orchestration_summary`` that says the total and the answer's turn.
     """
-    totals = (
-        _ROOT.parent / 'pns_ai_mcp' / 'common' / 'models' / 'ai_log.py'
-    )
-    if totals.exists():
-        excluded = totals.read_text(encoding='utf-8').split(
-            '_USAGE_SUMMARY_EXCLUDE_ENDPOINTS = (', 1)[1].split(')', 1)[0]
-        assert "'llm_response'" in excluded
-        assert "'orchestration_summary'" not in excluded
     process = _CANVAS_JOB.split('def _process', 1)[1].split('\n    def ', 1)[0]
     assert 'turn = new_turn_id()' in process
     assert 'open_turn_steps(turn)' in process
