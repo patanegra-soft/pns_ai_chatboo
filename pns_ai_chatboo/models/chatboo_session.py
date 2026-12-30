@@ -1368,8 +1368,8 @@ class ChatbooSession(models.Model):
                          what='laid out the page'):
         """One row on the turn thread: who laid the page out, and what it cost.
 
-        Its spend is also in the turn total. The row is ``llm_response``,
-        which the usage summary does not add twice. It keeps the messages
+        The closing row of the turn says the total and does not add this
+        row's spend again. It keeps the messages
         the model got and the page it sent back, as written.
         """
         try:
@@ -1705,14 +1705,9 @@ class ChatbooSession(models.Model):
 
     @staticmethod
     def _normalize_turn_id(turn_id):
-        """4-char MCP turn id. Accepts ``VWVN`` or a step like ``VWVN-3``."""
-        raw = (turn_id or '').strip()
-        if not raw:
-            return ''
-        raw = re.sub(r'-\d+$', '', raw).strip()
-        if not re.fullmatch(r'[A-Za-z0-9]{4}', raw):
-            return ''
-        return raw.upper()
+        """MCP turn id. Accepts ``K7Q2MA`` or a step like ``K7Q2MA-3``."""
+        from odoo.addons.pns_ai_mcp.utils.mcp_correlation import turn_code
+        return turn_code(turn_id)
 
     def _relaxaicode_codes_for_turn(self, corr_id):
         """Substantive relaxaicode snippets for a turn, chronological order.
@@ -1995,7 +1990,7 @@ class ChatbooSession(models.Model):
         the caller already owns it). A catalog skill the turn ran may
         lend Code when there is no query log; it does not steal the name.
 
-        ``turn_id`` is required (the 4-character chip on the line).
+        ``turn_id`` is required (the chip on the line).
         The slash name is formatted with the instance prefixes from Settings.
         """
         self.ensure_one()
@@ -2011,7 +2006,7 @@ class ChatbooSession(models.Model):
         corr = self._normalize_turn_id(raw_turn)
         if not corr:
             raise UserError(_(
-                'The turn chip is required: /create-skill VWVN slash-name'
+                'The turn chip is required: /create-skill K7Q2MA slash-name'
             ))
 
         from odoo.addons.pns_ai_chatboo.utils.skill_capture_compose import (

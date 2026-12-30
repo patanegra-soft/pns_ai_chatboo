@@ -159,10 +159,9 @@ class ChatbooCanvasJob(models.Model):
     def _log_turn_close(self, turn, side, built):
         """The page's own turn ends: one ``orchestration_summary`` with its spend.
 
-        The design steps are ``llm_response`` rows, which the spend totals
-        leave out because a chat turn's summary already holds them. This row
-        is that summary for the page. Who laid it out is the last design step
-        of this turn.
+        The design steps are ``llm_response`` rows, each with its cost. This
+        row says the total of the page in its result. Who laid it out is the
+        last design step of this turn.
         """
         self.ensure_one()
         if 'ai.log' not in self.env:
