@@ -257,12 +257,12 @@ class ChatbooApp extends Component {
                     + "Words after the name fill the parameter description in the wizard. "
                     + "The turn chip is not a skill parameter. Help: /create-skill ?"
                 ),
-                argHint: "VWVN slash-name [description…]  |  ? help",
+                argHint: "K7Q2MA slash-name [description…]  |  ? help",
                 params: [
                     {
                         name: "turn_id",
                         type: "string",
-                        desc: _t("4-character MCP turn chip. Required. Auto-filled from the last turn."),
+                        desc: _t("MCP turn chip. Required. Auto-filled from the last turn."),
                         default: "",
                     },
                     {
@@ -3825,15 +3825,13 @@ class ChatbooApp extends Component {
     }
 
     _looksLikeTurnId(token) {
-        return /^[A-Za-z0-9]{4}(?:-\d+)?$/.test(token || "");
+        return Boolean(this._normalizeTurnIdToken(token));
     }
 
     _normalizeTurnIdToken(token) {
-        const raw = String(token || "").trim().replace(/-\d+$/, "");
-        if (!/^[A-Za-z0-9]{4}$/.test(raw)) {
-            return "";
-        }
-        return raw.toUpperCase();
+        // Same pattern as turn_code() in pns_ai_mcp (mcp_correlation.py).
+        const found = /^((?=[A-Za-z]*\d)(?=\d*[A-Za-z])[A-Za-z0-9]{6}|[A-Za-z0-9]{4})(?:-\d+)?$/.exec(String(token || "").trim());
+        return found ? found[1].toUpperCase() : "";
     }
 
     _looksLikeSkillName(token) {
