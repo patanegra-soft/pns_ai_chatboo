@@ -1301,10 +1301,10 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/pns_ai_chatboo/static/src/js/chatboo_app.js:0
 msgid ""
-"Turn id is required. Paste or type the 4-character chip, then the slash "
+"Turn id is required. Paste or type the chip, then the slash "
 "name."
 msgstr ""
-"El id de turno es obligatorio. Pega o escribe el chip de 4 caracteres y "
+"El id de turno es obligatorio. Pega o escribe el chip y "
 "luego el slash."
 
 #. module: pns_ai_chatboo
@@ -1326,15 +1326,15 @@ msgstr "Nombre del slash (se aplica el prefijo de instancia) y pulsa Intro"
 #. module: pns_ai_chatboo
 #. odoo-javascript
 #: code:addons/pns_ai_chatboo/static/src/js/chatboo_app.js:0
-msgid "Paste or type the 4-character chip, then the slash name"
-msgstr "Pega o escribe el chip de 4 caracteres y luego el slash"
+msgid "Paste or type the chip, then the slash name"
+msgstr "Pega o escribe el chip y luego el slash"
 
 #. module: pns_ai_chatboo
 #. odoo-javascript
 #: code:addons/pns_ai_chatboo/static/src/js/chatboo_app.js:0
-msgid "4-character MCP turn chip. Required. Auto-filled from the last turn."
+msgid "MCP turn chip. Required. Auto-filled from the last turn."
 msgstr ""
-"Chip de turno MCP de 4 caracteres. Obligatorio. Se rellena con el último "
+"Chip de turno MCP. Obligatorio. Se rellena con el último "
 "turno."
 
 #. module: pns_ai_chatboo
@@ -1578,17 +1578,17 @@ msgstr "Se requiere permiso AI Writer para crear skills desde Chatboo."
 #. module: pns_ai_chatboo
 #. odoo-python
 #: code:addons/pns_ai_chatboo/models/chatboo_session.py:0
-msgid "The turn chip is required: /create-skill VWVN slash-name"
-msgstr "El chip de turno es obligatorio: /create-skill VWVN slash-name"
+msgid "The turn chip is required: /create-skill K7Q2MA slash-name"
+msgstr "El chip de turno es obligatorio: /create-skill K7Q2MA slash-name"
 
 #. module: pns_ai_chatboo
 #. odoo-python
 #: code:addons/pns_ai_chatboo/models/chatboo_session.py:0
 msgid ""
-"Invalid turn id %s. Use the 4-character code from the chip (e.g. VWVN)."
+"Invalid turn id %s. Use the code from the chip (e.g. K7Q2MA)."
 msgstr ""
-"Id de turno %s no válido. Usa el código de 4 caracteres del chip (p. ej. "
-"VWVN)."
+"Id de turno %s no válido. Usa el código del chip (p. ej. "
+"K7Q2MA)."
 
 #. module: pns_ai_chatboo
 #. odoo-python
@@ -2121,7 +2121,7 @@ msgstr "Editar skill"
 #. odoo-javascript
 #: code:addons/pns_ai_chatboo/static/src/js/chatboo_app.js:0
 msgid ""
-"No turn in this session. Run a query first, or pass the 4-character chip."
+"No turn in this session. Run a query first, or pass the chip."
 msgstr ""
 "No hay turno en esta sesión. Lanza una consulta primero, o pasa el chip de 4"
 " caracteres."
