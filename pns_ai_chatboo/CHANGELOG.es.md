@@ -2,6 +2,14 @@
 
 Qué cambia para quien usa este módulo, una sección por versión publicada, la más reciente primero. El encabezado es la etiqueta de git. Traducción de `CHANGELOG.md`; si difieren, manda el inglés.
 
+## owl1-2.1.620_owl2-2.1.620_owl3-2.1.620 (2026-12-30)
+
+- La ficha de un skill recién creado, cambiado o renombrado sale en el idioma de la persona. Necesita pns_ai_mcp 3.1.1121.
+
+## owl1-2.1.619_owl2-2.1.619_owl3-2.1.619 (2026-12-30)
+
+- Cuando el proveedor principal no contesta y lo hace uno de respaldo, una línea discreta bajo la respuesta lo dice. Necesita pns_ai_mcp 3.1.1117.
+
 ## owl1-2.1.618_owl2-2.1.618_owl3-2.1.618 (2026-12-27)
 
 - Chatboo tiene veinte rondas por pregunta en vez de diez: una pregunta de varias partes ya no se queda a medias. Al actualizar, el agente pasa del valor de siempre a veinte; un número puesto a mano en IA → Agentes se queda.
