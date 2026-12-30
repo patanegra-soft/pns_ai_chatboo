@@ -101,7 +101,10 @@ class AISkill(models.Model):
                     skill_help_meta,
                 )
                 body = '%s\n%s' % (
-                    body, build_slash_help_markdown(skill_help_meta(rec)),
+                    body, build_slash_help_markdown(
+                        skill_help_meta(rec),
+                        lang=self.env.context.get('lang') or self.env.user.lang,
+                    ),
                 )
             except Exception:
                 body = '%s\n# /%s\n' % (body, slash)
