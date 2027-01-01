@@ -2,6 +2,10 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-2.1.622_owl2-2.1.622_owl3-2.1.622 (2027-01-01)
+
+- Who made it: the years reach the current one, instead of stopping at 2026.
+
 ## owl1-2.1.621_owl2-2.1.621_owl3-2.1.621 (2026-12-30)
 
 - Creating a skill from a turn takes the new six-character turn codes, and the four-character ones of before. Needs pns_ai_mcp 3.1.1126.

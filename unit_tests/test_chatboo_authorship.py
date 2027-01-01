@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import importlib.util
+from datetime import date
 from pathlib import Path
 
 
@@ -25,3 +26,4 @@ def test_chatboo_registry_is_only_chatboo():
     assert list(reg) == ['pns_ai_chatboo']
     assert reg['pns_ai_chatboo']['product_name'] == 'Chatboo'
     assert reg['pns_ai_chatboo']['vendor'] == 'PATANEGRA Soft'
+    assert reg['pns_ai_chatboo']['vendor_years'].endswith(str(date.today().year))

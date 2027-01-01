@@ -4,7 +4,11 @@
 """/bill-draft reads the attachment and proposes a form; it never writes."""
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
+
+# The skill only takes dates near today.
+_YEAR = date.today().year
 
 _SRC = (
     Path(__file__).resolve().parents[1] / 'common' / 'ai' / 'skills' / 'system' / 'bill_draft.py'
@@ -13,7 +17,7 @@ _SRC = (
 _BILL = (
     'ACME Supplies\n'
     'Tax id: ES-B12.345.674\n'
-    'Invoice 2026-A-17 of 10/03/2026\n'
+    f'Invoice {_YEAR}-A-17 of 10/03/{_YEAR}\n'
     'Phone 600 123 456\n'
     'Base 1 020,25\n'
     'TOTAL 1 234,50 EUR\n'
@@ -93,7 +97,7 @@ def test_the_card_opens_the_vendor_bill_form_with_vendor_and_date():
     assert card['kind'] == 'form'
     assert card['action'] == 'account.action_move_in_invoice_type'
     assert card['title'] == 'Vendor bill from bill.pdf'
-    assert card['values'] == {'partner_id': 1, 'invoice_date': '2026-03-10'}
+    assert card['values'] == {'partner_id': 1, 'invoice_date': f'{_YEAR}-03-10'}
     assert 'Largest amount in the document: 1234.50 (check it against the total)' in card['lines']
     assert 'propose_steps' not in result
 
@@ -115,7 +119,7 @@ def test_a_month_first_language_reads_the_date_the_other_way():
         result = _run([{'name': 'bill.pdf', 'pages': 1}])
     finally:
         _Lang.date_format = '%d/%m/%Y'
-    assert result['card']['values']['invoice_date'] == '2026-10-03'
+    assert result['card']['values']['invoice_date'] == f'{_YEAR}-10-03'
 
 
 def test_an_unknown_tax_id_leaves_the_vendor_empty():

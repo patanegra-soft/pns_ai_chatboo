@@ -2,6 +2,10 @@
 
 Qué cambia para quien usa este módulo, una sección por versión publicada, la más reciente primero. El encabezado es la etiqueta de git. Traducción de `CHANGELOG.md`; si difieren, manda el inglés.
 
+## owl1-2.1.622_owl2-2.1.622_owl3-2.1.622 (2027-01-01)
+
+- Quién lo ha hecho: los años llegan hasta el actual, en vez de pararse en 2026.
+
 ## owl1-2.1.621_owl2-2.1.621_owl3-2.1.621 (2026-12-30)
 
 - Crear un skill desde un turno acepta los códigos nuevos de seis caracteres y los de cuatro de antes. Necesita pns_ai_mcp 3.1.1126.
